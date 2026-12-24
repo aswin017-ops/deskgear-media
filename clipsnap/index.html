@@ -23,7 +23,7 @@ select,input[type=number],input[type=file]{width:100%;padding:10px;border-radius
 .clip{background:#120e28;border-radius:14px;padding:10px}.clip video{width:100%;aspect-ratio:9/16;background:#000;border-radius:10px}
 .clip b{display:block;margin:6px 0 2px}.clip small{color:var(--mut)}.clip .btn{width:100%;margin-top:8px;padding:9px;font-size:.9rem;text-align:center;text-decoration:none}
 .tip{background:#2a2160;border-radius:12px;padding:10px 14px;color:#d9d3ff;font-size:.9rem}
-canvas{display:none}video.src{display:none}
+canvas{display:none}.hero{display:grid;gap:10px}.hero input[type=url]{width:100%;padding:14px 16px;border-radius:99px;border:1px solid #3a3270;background:#120e28;color:var(--ink);font:inherit}.score{position:absolute;top:8px;left:8px;background:#000c;color:#d8ff3d;font-weight:900;padding:3px 9px;border-radius:99px;font-size:.85rem}.clip{position:relative}video.src{display:none}
 </style>
 </head>
 <body>
@@ -33,7 +33,7 @@ canvas{display:none}video.src{display:none}
 
 <div class="card">
 <h2>1. Choose your video</h2>
-<input type="file" id="file" accept="video/*,audio/*">
+<div class="hero"><input type="url" id="url" placeholder="Paste a direct video link (.mp4) or upload a file below"><input type="file" id="file" accept="video/*,audio/*"></div>
 <p class="tip" style="margin-top:12px">Use videos you made or have the rights to. Works best in Chrome on a computer. Keep this tab open and in front while it works.</p>
 </div>
 
@@ -45,7 +45,7 @@ canvas{display:none}video.src{display:none}
 <div><label for="res">Quality</label><select id="res"><option value="720">720p (faster)</option><option value="1080">1080p</option></select></div>
 <div><label for="wm">Watermark</label><select id="wm"><option value="1">Small watermark (free)</option><option value="0">No watermark (paid plans, later)</option></select></div>
 </div>
-<p style="margin:14px 0 0"><button class="btn" id="go" disabled>Make my shorts</button></p>
+<p style="margin:14px 0 0"><button class="btn" id="go" disabled>Get clips</button></p>
 <div class="bar"><i id="pg"></i></div><div class="st" id="st">Pick a video to start.</div>
 </div>
 
@@ -60,7 +60,9 @@ const st=(t,p,e)=>{$("st").textContent=t;$("st").className="st"+(e?" err":"");if
 let file=null,words=[],clips=[],pipe=null,busy=false;
 const HOOK=/\b(you|your|why|how|never|always|secret|mistake|best|worst|stop|important|biggest|truth|actually|nobody|everyone|free|money)\b/i;
 
-$("file").addEventListener("change",e=>{file=e.target.files[0]||null;$("go").disabled=!file;st(file?"Ready: "+file.name:"Pick a video to start.",0)});
+$("file").addEventListener("change",e=>{file=e.target.files[0]||null;chk();st(file?"Ready: "+file.name:"Pick a video to start.",0)});
+function chk(){$("go").disabled=!(file||$("url").value.trim())}
+$("url").addEventListener("input",chk);
 $("go").addEventListener("click",run);
 
 async function decodeAudio(f){
@@ -175,9 +177,17 @@ async function render(v,clip,G,H,wm,onp){
   const ext=mime.startsWith("video/mp4")?"mp4":"webm";
   return {blob:new Blob(chunks,{type:mime.split(";")[0]}),ext};
 }
+async function fetchLink(u){
+  st("Fetching your video link…",2);
+  let r;try{r=await fetch(u)}catch(e){throw new Error("That link blocks downloads from other websites. Save the video to your device and upload the file instead.")}
+  if(!r.ok)throw new Error("The link could not be opened (error "+r.status+").");
+  const b=await r.blob();if(!/^(video|audio)\//.test(b.type)&&!/\.(mp4|webm|mov|m4v|mp3|wav)(\?|$)/i.test(u))throw new Error("That link is not a direct video file. Use a link that ends in .mp4 or .webm that you own, or upload the file.");
+  return new File([b],"linked-video",{type:b.type||"video/mp4"});
+}
 async function run(){
-  if(busy||!file)return;busy=true;$("go").disabled=true;$("outc").style.display="none";$("out").innerHTML="";
+  if(busy||(!file&&!$("url").value.trim()))return;busy=true;$("go").disabled=true;$("outc").style.display="none";$("out").innerHTML="";
   try{
+    if(!file)file=await fetchLink($("url").value.trim());
     const audio=await decodeAudio(file);
     words=await transcribe(audio);
     const [mn,mx]=$("len").value.split(",").map(Number),n=Math.max(1,Math.min(10,+$("n").value||3));
@@ -193,7 +203,7 @@ async function run(){
       const r=await render(v,cl,G,H,wm,p=>{$("pg").style.width=(30+(i+Math.min(1,p))/clips.length*70)+"%"});
       const url=URL.createObjectURL(r.blob),sb=URL.createObjectURL(new Blob([srt(G,cl.s)],{type:"text/plain"}));
       const d=document.createElement("div");d.className="clip";
-      d.innerHTML='<video controls playsinline src="'+url+'"></video><b>Short '+(i+1)+'</b><small>'+Math.round(cl.e-cl.s)+' seconds</small><a class="btn" href="'+url+'" download="clipsnap-short-'+(i+1)+'.'+r.ext+'">Download video</a><a class="btn o" href="'+sb+'" download="clipsnap-short-'+(i+1)+'.srt">Download subtitles</a>';
+      const sc=Math.min(99,Math.round(55+cl.score*2.5));d.innerHTML='<span class="score">'+sc+'</span><video controls playsinline src="'+url+'"></video><b>Short '+(i+1)+'</b><small>'+Math.round(cl.e-cl.s)+' seconds</small><a class="btn" href="'+url+'" download="clipsnap-short-'+(i+1)+'.'+r.ext+'">Download video</a><a class="btn o" href="'+sb+'" download="clipsnap-short-'+(i+1)+'.srt">Download subtitles</a>';
       $("out").appendChild(d);$("outc").style.display="block";
     }
     st("Done. Your shorts are ready below.",100);
