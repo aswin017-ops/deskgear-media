@@ -28,7 +28,7 @@ canvas{display:none}.hero{display:grid;gap:10px}.hero input[type=url]{width:100%
 </head>
 <body>
 <div class="w">
-<div class="logo">Clip<span>Snap</span> <small style="font-size:.7rem;color:var(--mut)">early access</small></div>
+<div class="logo">Clip<span>Snap</span> <small style="font-size:.7rem;color:var(--mut)">early access</small> <a href="../plans/" style="font-size:.8rem;margin-left:10px;color:var(--a)">Plans and pricing</a></div>
 <p class="sub">Turn a long video into vertical shorts with subtitles. Everything runs in your browser: your video is never uploaded to a server.</p>
 
 <div class="card">
@@ -191,8 +191,9 @@ async function render(v,clip,G,H,wm,onp){
   return {blob:new Blob(chunks,{type:mime.split(";")[0]}),ext};
 }
 async function fetchLink(u){
+  if(/(youtube\.com|youtu\.be|twitch\.tv|tiktok\.com|instagram\.com|facebook\.com|vimeo\.com)/i.test(u))throw new Error("YouTube, Twitch and other website links cannot be used. Download your own video (for example from YouTube Studio) and upload the file instead");
   st("Fetching your video link…",2);
-  let r;try{r=await fetch(u)}catch(e){throw new Error("That link blocks downloads from other websites. Save the video to your device and upload the file instead.")}
+  let r;try{r=await fetch(u)}catch(e){throw new Error("That link blocks downloads from other websites. Save the video to your device and upload the file instead")}
   if(!r.ok)throw new Error("The link could not be opened (error "+r.status+").");
   const b=await r.blob();if(!/^(video|audio)\//.test(b.type)&&!/\.(mp4|webm|mov|m4v|mp3|wav)(\?|$)/i.test(u))throw new Error("That link is not a direct video file. Use a link that ends in .mp4 or .webm that you own, or upload the file.");
   return new File([b],"linked-video",{type:b.type||"video/mp4"});
@@ -220,7 +221,7 @@ async function run(){
       $("out").appendChild(d);$("outc").style.display="block";
     }
     st("Done. Your shorts are ready below.",100);
-  }catch(e){console.error(e);st("Something went wrong: "+(e&&e.message||e)+". Try a shorter video, or use Chrome on a computer.",0,true)}
+  }catch(e){console.error(e);st("Something went wrong: "+(e&&e.message||e)+". If it keeps failing, try a shorter video or use Chrome on a computer.",0,true)}
   busy=false;$("go").disabled=false;
 }
 </script>
