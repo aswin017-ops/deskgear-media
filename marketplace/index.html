@@ -163,7 +163,7 @@ document.addEventListener("click",async e=>{
     const em=$("em").value.trim(),pw=$("pw").value,am=$("am");am.className="err";am.textContent="";
     if(!em||pw.length<8){am.textContent="Enter your email and a password of at least 8 characters.";return}
     t.disabled=true;
-    const r=authMode==="in"?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw});
+    const r=authMode==="in"?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:"https://aswin017-ops.github.io/deskgear-media/marketplace/"}});
     t.disabled=false;
     if(r.error){am.textContent=r.error.message;return}
     if(authMode==="up"&&!r.data.session){am.className="okmsg";am.textContent="Check your email and tap the confirmation link, then log in.";return}
