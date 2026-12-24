@@ -47,7 +47,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 .note{color:var(--mut);font-size:14px}.empty{text-align:center;color:var(--mut);padding:30px 10px}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer}
 .spec{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:14px;margin:12px 0}
-.foot{display:flex;gap:16px;flex-wrap:wrap;margin-top:28px;font-size:14px}.foot a{color:var(--mut)}
+.photos{display:flex;gap:8px;overflow-x:auto}.photos img{height:200px;border-radius:10px;border:1px solid var(--line);display:block}.foot{display:flex;gap:16px;flex-wrap:wrap;margin-top:28px;font-size:14px}.foot a{color:var(--mut)}
 li{margin:6px 0}
 </style>
 </head>
@@ -65,7 +65,7 @@ var items=[
 {id:5,t:"Bluetooth speaker (example)",p:35,c:"Other",cond:"Good",a:"Mississauga",s:"Sample seller",d:"Example listing. Loud and clear, about 10 hours of battery.",st:"live"},
 {id:6,t:"27-inch monitor, 1080p (example)",p:90,c:"Computers",cond:"Good",a:"Brampton",s:"Sample seller",d:"Example listing. HDMI cable included, no dead pixels.",st:"live"}
 ];
-var photos=[],orders=[],cat="All",q="",msg="",nextId=7,lastOrder=null,FEE=10;
+var ADM=/[?&]admin=1/.test(location.search),photos=[],orders=[],cat="All",q="",msg="",nextId=7,lastOrder=null,FEE=10;
 function E(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function $(id){return document.getElementById(id)}
 function money(n){return "$"+Number(n).toFixed(0)}
@@ -110,11 +110,11 @@ function submitSell(){
   var t=$("t").value.trim(),p=$("p").value,a=$("a").value.trim();
   if(!t||!p||!a||!photos.length||!$("ok").checked){$("err").textContent="Add a title, price, pickup area and at least one photo, then tick the confirmation.";return}
   items.push({id:nextId++,t:t,p:+p,c:$("c").value,cond:$("cd").value,a:a,s:"You",d:$("d").value.trim()||"No description.",st:"pending",img:photos.slice(),br:$("br").value.trim(),iss:$("iss").value.trim()});photos=[];
-  msg="Submitted for approval (preview only).";show();
+  msg="Thank you. Your listing was sent for review. We will approve it before it goes live. (Preview only: nothing is saved yet.)";show();
 }
 function admin(){
-  var pend=items.filter(function(i){return i.st==="pending"}),h='<h1>Admin</h1><p class="sub">Preview of the review screen.</p><h2>Listings to review ('+pend.length+')</h2>';
-  h+=pend.length?pend.map(function(i){return '<div class="panel"><div class="row"><div><b>'+E(i.t)+'</b><div class="meta">'+money(i.p)+' · '+E(i.c)+' · '+E(i.a)+'</div></div><div class="row"><button class="btn ok" onclick="mod('+i.id+',true)">Approve</button><button class="btn bad" onclick="mod('+i.id+',false)">Reject</button></div></div></div>'}).join(""):'<div class="empty">Nothing to review.</div>';
+  var pend=items.filter(function(i){return i.st==="pending"}),h='<h1>Admin</h1><p class="sub">Preview of the review screen. Preview only, not saved.</p><h2>Listings to review ('+pend.length+')</h2>';
+  h+=pend.length?pend.map(function(i){var d=[["Seller",i.s],["Price",money(i.p)],["Category",i.c],["Condition",i.cond],["Pickup area",i.a],["Brand and model",i.br],["Known issues",i.iss],["Included",i.inc],["Pickup times",i.pt]].filter(function(x){return x[1]}).map(function(x){return '<b>'+x[0]+'</b><span>'+E(x[1])+'</span>'}).join("");return '<div class="panel"><div class="photos">'+(i.img||[]).map(function(s){return '<a href="'+s+'" target="_blank"><img src="'+s+'" alt="Listing photo"></a>'}).join("")+'</div><h2 style="margin:10px 0 4px">'+E(i.t)+'</h2><div class="spec">'+d+'</div><p>'+E(i.d)+'</p><div class="row" style="justify-content:flex-start"><button class="btn ok" onclick="mod('+i.id+',true)">Approve</button><button class="btn bad" onclick="mod('+i.id+',false)">Reject</button></div></div>'}).join(""):'<div class="empty">Nothing to review.</div>';
   var rp=items.filter(function(i){return i.rep});
   h+='<h2>Reported ('+rp.length+')</h2>'+(rp.length?rp.map(function(i){return '<div class="panel"><div class="row"><b>'+E(i.t)+'</b><div class="row"><button class="btn bad" onclick="mod('+i.id+',false)">Remove</button><button class="btn ghost" onclick="dis('+i.id+')">Keep</button></div></div></div>'}).join(""):'<div class="empty">No reports.</div>');
   return h;
@@ -128,8 +128,8 @@ function policy(k){return '<p><a href="#home">← Back to browse</a></p><h1>'+PO
 function foot(){return '<div class="foot"><a href="#terms">Terms</a><a href="#safety">Safety tips</a><a href="#returns">Returns and refunds</a></div>'}
 function show(){
   var v=(location.hash||"#home").slice(1),m=v.match(/^item-(\d+)$/),html;
-  if(m)html=item(+m[1]);else if(POL.hasOwnProperty(v))html=policy(v);else if(v==="sell")html=sell();else if(v==="admin")html=admin();else if(v==="orders")html=myorders();else html=home();
-  var tabs=[["home","Browse"],["sell","Sell"],["orders","My orders"],["admin","Admin"+(pending()?" ("+pending()+")":"")]],cur=m?"home":v;
+  if(m)html=item(+m[1]);else if(POL.hasOwnProperty(v))html=policy(v);else if(v==="sell")html=sell();else if(v==="admin"&&ADM)html=admin();else if(v==="orders")html=myorders();else html=home();
+  var tabs=[["home","Browse"],["sell","Sell"],["orders","My orders"]].concat(ADM?[["admin","Admin"+(pending()?" ("+pending()+")":"")]]:[]),cur=m?"home":v;
   $("nav").innerHTML=tabs.map(function(t){return '<a href="#'+t[0]+'"'+(t[0]===cur?' class="on"':'')+'>'+t[1]+'</a>'}).join("");
   $("app").innerHTML=html+foot();if(v==="sell")prev();else msg="";
 }
