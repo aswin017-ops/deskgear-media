@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DeskGear Marketplace</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#10201c;--mut:#5d6f69;--acc:#1f4fd8;--on:#fff;--tag:#ffd23f;--tagink:#2a2200;--line:#d5e0db;--ok:#117a4a;--bad:#b42318}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.build{background:#fff4c2;border-bottom:2px solid #f0c000;padding:10px 16px;font-weight:700;text-align:center;color:#4a3b00;font-size:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;flex-wrap:wrap}
+.logo{font:800 22px/1 "Trebuchet MS",system-ui,sans-serif;letter-spacing:-.5px;color:var(--ink);text-decoration:none}
+.logo span{background:var(--tag);color:var(--tagink);padding:2px 7px;border-radius:6px 2px 6px 2px;margin-left:2px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;padding:7px 12px;border-radius:99px;font-size:14px;font-weight:600;border:1px solid var(--line)}
+nav a.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+main{max-width:980px;margin:0 auto;padding:0 16px 40px}
+h1{font:800 clamp(26px,6vw,40px)/1.1 "Trebuchet MS",system-ui,sans-serif;margin:8px 0 6px;letter-spacing:-.5px}
+h2{font:700 20px/1.2 system-ui,sans-serif;margin:20px 0 10px}
+p.sub{color:var(--mut);margin:0 0 14px}
+input,select,textarea,button{font:inherit;color:var(--ink)}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+textarea{min-height:90px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.btn{background:var(--acc);color:var(--on);border:0;padding:12px 18px;border-radius:10px;font-weight:700;cursor:pointer}
+.btn.big{width:100%;padding:15px;font-size:17px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ok{background:var(--ok);color:#fff}.btn.bad{background:var(--bad);color:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
+.chip{white-space:nowrap;border:1px solid var(--line);background:var(--card);padding:7px 14px;border-radius:99px;cursor:pointer;font-weight:600;font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:block;color:inherit;text-decoration:none}
+.pic{aspect-ratio:1/1;display:grid;place-items:center;font-size:64px;background:var(--line);overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.info{padding:10px 12px 12px}.info b{display:block;font-size:15px;line-height:1.25}
+.meta{color:var(--mut);font-size:13px}
+.price{display:inline-block;background:var(--tag);color:var(--tagink);font-weight:800;padding:3px 10px 3px 14px;margin-top:6px;clip-path:polygon(8px 0,100% 0,100% 100%,8px 100%,0 50%)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.detail{display:grid;gap:16px}@media(min-width:720px){.detail{grid-template-columns:1fr 1fr}}
+.detail .pic{border-radius:14px;font-size:120px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.tag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;border:1px solid var(--line)}
+.code{font:800 34px/1 "Trebuchet MS",system-ui,sans-serif;letter-spacing:6px;background:var(--tag);color:var(--tagink);display:inline-block;padding:10px 16px;border-radius:10px}
+.note{color:var(--mut);font-size:14px}.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+.spec{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:14px;margin:12px 0}
+.foot{display:flex;gap:16px;flex-wrap:wrap;margin-top:28px;font-size:14px}.foot a{color:var(--mut)}
+li{margin:6px 0}
+</style>
+</head>
+<body>
+<div class="build">🚧 Under construction. This is a preview: listings are examples, and no payments are taken yet.</div>
+<header><a class="logo" href="#home">DeskGear<span>Market</span></a><nav id="nav"></nav></header>
+<main id="app"></main>
+<script>
+var EMO={Phones:"📱",Computers:"💻",Home:"🏠",Other:"📦"};
+var items=[
+{id:1,t:"Refurbished phone, 128 GB (example)",p:320,c:"Phones",cond:"Good",a:"Brampton",s:"Sample seller",d:"Example listing. Tested and reset, new battery, charger included.",st:"live",br:"Example",inc:"Charger and cable",iss:"None known",pt:"Weekdays after 5 pm",neg:true},
+{id:2,t:"Laptop, 16 GB RAM (example)",p:250,c:"Computers",cond:"Like new",a:"Mississauga",s:"Sample seller",d:"Example listing. Fast SSD, Windows 11, small scratch on the lid.",st:"live",br:"Example",inc:"Power adapter",iss:"Small scratch on lid",pt:"Weekends"},
+{id:3,t:"Cordless stick vacuum (example)",p:120,c:"Home",cond:"Good",a:"Brampton",s:"Sample seller",d:"Example listing. Full suction, two attachments, wall mount.",st:"live"},
+{id:4,t:"Wooden study desk (example)",p:60,c:"Home",cond:"Fair",a:"Brampton",s:"Sample seller",d:"Example listing. 120 cm wide with one drawer. Pickup only.",st:"live"},
+{id:5,t:"Bluetooth speaker (example)",p:35,c:"Other",cond:"Good",a:"Mississauga",s:"Sample seller",d:"Example listing. Loud and clear, about 10 hours of battery.",st:"live"},
+{id:6,t:"27-inch monitor, 1080p (example)",p:90,c:"Computers",cond:"Good",a:"Brampton",s:"Sample seller",d:"Example listing. HDMI cable included, no dead pixels.",st:"live"}
+];
+var photos=[],orders=[],cat="All",q="",msg="",nextId=7,lastOrder=null,FEE=10;
+function E(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function $(id){return document.getElementById(id)}
+function money(n){return "$"+Number(n).toFixed(0)}
+function pending(){return items.filter(function(i){return i.st==="pending"}).length}
+function pic(i){return i.img&&i.img.length?'<div class="pic"><img src="'+i.img[0]+'" alt=""></div>':'<div class="pic">'+EMO[i.c]+'</div>'}
+function card(i){return '<a class="card" href="#item-'+i.id+'">'+pic(i)+'<div class="info"><b>'+E(i.t)+'</b><div class="meta">'+E(i.a)+' · '+E(i.cond)+'</div><span class="price">'+money(i.p)+'</span></div></a>'}
+function filt(){return items.filter(function(i){return i.st==="live"&&(cat==="All"||i.c===cat)&&(i.t+i.d).toLowerCase().indexOf(q.toLowerCase())>-1})}
+function home(){
+  var cats=["All","Phones","Computers","Home","Other"],l=filt();
+  return '<h1>Buy local. Pick it up today.</h1><p class="sub">Find items near you and collect with a pickup code.</p><input id="q" type="search" placeholder="Search items" value="'+E(q)+'" oninput="q=this.value;list()"><div class="chips">'+cats.map(function(c){return '<button class="chip'+(c===cat?' on':'')+'" onclick="cat=\''+c+'\';show()">'+c+'</button>'}).join("")+'</div><div class="grid" id="grid">'+(l.length?l.map(card).join(""):'<div class="empty">No items found.</div>')+'</div>';
+}
+function list(){var l=filt();$("grid").innerHTML=l.length?l.map(card).join(""):'<div class="empty">No items found.</div>'}
+function gallery(i){if(!i.img||!i.img.length)return pic(i);return '<div class="pic"><img id="mainimg" src="'+i.img[0]+'" alt="'+E(i.t)+'"></div>'+(i.img.length>1?'<div class="thumbs">'+i.img.map(function(s){return '<img src="'+s+'" alt="" onclick="$(\'mainimg\').src=this.src">'}).join("")+'</div>':'')}
+function specs(i){var r=[["Brand",i.br],["Included",i.inc],["Known issues",i.iss],["Pickup times",i.pt],["Category",i.c]].filter(function(x){return x[1]});return '<div class="spec">'+r.map(function(x){return '<b>'+x[0]+'</b><span>'+E(x[1])+'</span>'}).join("")+'</div>'}
+function item(id){
+  var i=items.filter(function(x){return x.id===id})[0];
+  if(!i)return '<div class="empty">Not available. <a href="#home">Back to browse</a></div>';
+  var buy;
+  if(lastOrder&&lastOrder.item===i.id){buy='<div class="panel"><b>Demo reservation. Your practice pickup code:</b><br><br><span class="code">'+lastOrder.code+'</span><p class="note">No payment was taken. Real buying opens when the marketplace launches.</p></div>'}
+  else if(i.st!=="live"||i.s==="You"){buy='<div class="panel"><span class="tag">'+(i.st==="pending"?"Waiting for admin approval":i.st==="sold"?"Sold":i.s==="You"?"This is your listing":"Reserved")+'</span></div>'}
+  else{buy='<div class="panel"><label for="nm">Your name</label><input id="nm" placeholder="Your name"><label style="display:flex;gap:8px;font-weight:400;align-items:flex-start"><input id="ag" type="checkbox" style="width:auto;margin-top:4px"> I agree to the <a href="#terms">Terms</a>, <a href="#returns">Returns and refunds</a> and <a href="#safety">pickup safety tips</a>.</label><br><button class="btn big" onclick="buy('+i.id+')">Reserve (demo, no payment)</button><p class="note">Pickup only. No shipping. Inspect the item before you take it.</p></div>'}
+  return '<p><a href="#home">← Back to browse</a></p><div class="detail"><div>'+gallery(i)+'</div><div><h1>'+E(i.t)+'</h1><span class="price">'+money(i.p)+'</span><p class="meta">'+E(i.cond)+' condition · Pickup in '+E(i.a)+' · Seller: '+E(i.s)+(i.neg?' · Open to offers':'')+'</p><p>'+E(i.d)+'</p>'+specs(i)+buy+'<p><button class="btn ghost" onclick="rep('+i.id+')">'+(i.rep?'Reported. Thank you':'Report this listing')+'</button></p></div></div>';
+}
+function rep(id){items.filter(function(x){return x.id===id})[0].rep=true;show()}
+function dis(id){items.filter(function(x){return x.id===id})[0].rep=false;show()}
+function buy(id){
+  if(!$("ag").checked){$("ag").focus();return}var n=$("nm").value.trim();if(!n){$("nm").focus();$("nm").placeholder="Enter your name to continue";return}
+  var i=items.filter(function(x){return x.id===id})[0];
+  var o={id:orders.length+1,item:id,title:i.t,price:i.p,buyer:n,code:String(1000+Math.floor(Math.random()*9000))};
+  orders.push(o);lastOrder=o;i.st="reserved";show();
+}
+function myorders(){
+  return '<h1>My orders</h1><p class="sub">Demo reservations. No payments are taken.</p>'+(orders.length?orders.map(function(o){return '<div class="panel"><div class="row"><div><b>'+E(o.title)+'</b><div class="meta">'+money(o.price)+' · demo</div></div><span class="code" style="font-size:24px">'+o.code+'</span></div></div>'}).join(""):'<div class="empty">No orders yet. <a href="#home">Browse items</a></div>');
+}
+function prev(){var p=$("prev");if(p)p.innerHTML=photos.map(function(s,k){return '<img src="'+s+'" alt="Photo '+(k+1)+'. Tap to remove" onclick="photos.splice('+k+',1);prev()">'}).join("")}
+function pick(el){[].slice.call(el.files).slice(0,4-photos.length).forEach(function(f){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);photos.push(c.toDataURL("image/jpeg",.8));prev()};im.src=r.result};r.readAsDataURL(f)});el.value=""}
+function sell(){
+  return '<h1>Sell an item</h1><p class="sub">Preview only: listings here are not saved or shown to other visitors yet.</p>'+(msg?'<div class="panel"><b>'+msg+'</b></div>':'')+
+  '<div class="panel"><label for="t">Title</label><input id="t" placeholder="e.g. Tablet, 64 GB"><label for="p">Price ($)</label><input id="p" type="number" min="0" inputmode="numeric"><p class="note">A '+FEE+'% fee is planned when an item sells.</p><label for="c">Category</label><select id="c"><option>Phones</option><option>Computers</option><option>Home</option><option>Other</option></select><label for="cd">Condition</label><select id="cd"><option>Like new</option><option>Good</option><option>Fair</option></select><label for="a">Pickup area (city only)</label><input id="a" placeholder="e.g. Brampton"><label for="ph">Photos (1 to 4)</label><input id="ph" type="file" accept="image/*" multiple onchange="pick(this)"><div class="thumbs" id="prev"></div><label for="br">Brand and model</label><input id="br"><label for="iss">Known issues</label><input id="iss" placeholder="Be honest, or write None known"><label for="d">Description</label><textarea id="d"></textarea><label style="display:flex;gap:8px;font-weight:400;align-items:flex-start"><input id="ok" type="checkbox" style="width:auto;margin-top:4px"> I own this item and it is legal to sell.</label><div id="err" class="note" style="color:var(--bad);font-weight:700"></div><br><button class="btn big" onclick="submitSell()">Submit for approval</button></div>';
+}
+function submitSell(){
+  var t=$("t").value.trim(),p=$("p").value,a=$("a").value.trim();
+  if(!t||!p||!a||!photos.length||!$("ok").checked){$("err").textContent="Add a title, price, pickup area and at least one photo, then tick the confirmation.";return}
+  items.push({id:nextId++,t:t,p:+p,c:$("c").value,cond:$("cd").value,a:a,s:"You",d:$("d").value.trim()||"No description.",st:"pending",img:photos.slice(),br:$("br").value.trim(),iss:$("iss").value.trim()});photos=[];
+  msg="Submitted for approval (preview only).";show();
+}
+function admin(){
+  var pend=items.filter(function(i){return i.st==="pending"}),h='<h1>Admin</h1><p class="sub">Preview of the review screen.</p><h2>Listings to review ('+pend.length+')</h2>';
+  h+=pend.length?pend.map(function(i){return '<div class="panel"><div class="row"><div><b>'+E(i.t)+'</b><div class="meta">'+money(i.p)+' · '+E(i.c)+' · '+E(i.a)+'</div></div><div class="row"><button class="btn ok" onclick="mod('+i.id+',true)">Approve</button><button class="btn bad" onclick="mod('+i.id+',false)">Reject</button></div></div></div>'}).join(""):'<div class="empty">Nothing to review.</div>';
+  var rp=items.filter(function(i){return i.rep});
+  h+='<h2>Reported ('+rp.length+')</h2>'+(rp.length?rp.map(function(i){return '<div class="panel"><div class="row"><b>'+E(i.t)+'</b><div class="row"><button class="btn bad" onclick="mod('+i.id+',false)">Remove</button><button class="btn ghost" onclick="dis('+i.id+')">Keep</button></div></div></div>'}).join(""):'<div class="empty">No reports.</div>');
+  return h;
+}
+function mod(id,ok){var i=items.filter(function(x){return x.id===id})[0];if(ok)i.st="live";else items=items.filter(function(x){return x.id!==id});show()}
+var POL={
+terms:["Terms of use",["Sellers must own what they list and describe it honestly.","Buyers must inspect the item at pickup.","Not allowed: stolen goods, weapons, counterfeit items, recalled products and anything illegal.","All sales are pickup only. There is no shipping.","These terms are a draft for the preview."]],
+safety:["Safety tips",["Meet in a public, well lit place.","Bring a friend and tell someone where you are going.","Inspect and test the item before you pay.","Never pay or share codes outside the site.","Do not share your home address in messages.","Leave if anything feels wrong."]],
+returns:["Returns and refunds",["Final rules will be published before launch.","Planned: reserve an item, inspect it at pickup and refuse it for a full refund if it is not as described.","No payments are taken in this preview."]]};
+function policy(k){return '<p><a href="#home">← Back to browse</a></p><h1>'+POL[k][0]+'</h1><div class="panel"><ul>'+POL[k][1].map(function(s){return '<li>'+s+'</li>'}).join("")+'</ul></div><p class="note">Draft text, not legal advice.</p>'}
+function foot(){return '<div class="foot"><a href="#terms">Terms</a><a href="#safety">Safety tips</a><a href="#returns">Returns and refunds</a></div>'}
+function show(){
+  var v=(location.hash||"#home").slice(1),m=v.match(/^item-(\d+)$/),html;
+  if(m)html=item(+m[1]);else if(POL.hasOwnProperty(v))html=policy(v);else if(v==="sell")html=sell();else if(v==="admin")html=admin();else if(v==="orders")html=myorders();else html=home();
+  var tabs=[["home","Browse"],["sell","Sell"],["orders","My orders"],["admin","Admin"+(pending()?" ("+pending()+")":"")]],cur=m?"home":v;
+  $("nav").innerHTML=tabs.map(function(t){return '<a href="#'+t[0]+'"'+(t[0]===cur?' class="on"':'')+'>'+t[1]+'</a>'}).join("");
+  $("app").innerHTML=html+foot();if(v==="sell")prev();else msg="";
+}
+window.addEventListener("hashchange",function(){window.scrollTo(0,0);show()});
+show();
+</script>
+</body>
+</html>
