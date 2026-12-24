@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClipSnap tool: long video to shorts</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0e0b1f;--card:#1a1535;--ink:#f4f1ff;--mut:#a9a2cf;--a:#ff3d8b;--b:#7c5cff;--ok:#3ddc97;--bad:#ff7a7a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+.w{max-width:900px;margin:0 auto;padding:16px 18px 60px}
+.logo{font-weight:900;font-size:1.4rem;margin:8px 0 2px}.logo span{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border-radius:16px;padding:18px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:1.1rem}
+.btn{display:inline-block;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;font-weight:800;padding:12px 20px;border-radius:12px;border:0;font-size:1rem;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}.btn.o{background:transparent;border:2px solid #4b4478}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.row>div{flex:1;min-width:140px}
+label{display:block;font-size:.85rem;color:var(--mut);margin:0 0 4px}
+select,input[type=number],input[type=file]{width:100%;padding:10px;border-radius:10px;border:1px solid #3a3270;background:#120e28;color:var(--ink);font:inherit}
+.bar{height:10px;background:#2b2556;border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b));transition:width .2s}
+.st{color:var(--mut);font-size:.92rem;min-height:1.4em}.err{color:var(--bad);font-weight:700}
+.clips{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.clip{background:#120e28;border-radius:14px;padding:10px}.clip video{width:100%;aspect-ratio:9/16;background:#000;border-radius:10px}
+.clip b{display:block;margin:6px 0 2px}.clip small{color:var(--mut)}.clip .btn{width:100%;margin-top:8px;padding:9px;font-size:.9rem;text-align:center;text-decoration:none}
+.tip{background:#2a2160;border-radius:12px;padding:10px 14px;color:#d9d3ff;font-size:.9rem}
+canvas{display:none}video.src{display:none}
+</style>
+</head>
+<body>
+<div class="w">
+<div class="logo">Clip<span>Snap</span> <small style="font-size:.7rem;color:var(--mut)">early access</small></div>
+<p class="sub">Turn a long video into vertical shorts with subtitles. Everything runs in your browser: your video is never uploaded to a server.</p>
+
+<div class="card">
+<h2>1. Choose your video</h2>
+<input type="file" id="file" accept="video/*,audio/*">
+<p class="tip" style="margin-top:12px">Use videos you made or have the rights to. Works best in Chrome on a computer. Keep this tab open and in front while it works.</p>
+</div>
+
+<div class="card">
+<h2>2. Settings</h2>
+<div class="row">
+<div><label for="n">Number of shorts</label><input type="number" id="n" min="1" max="10" value="3"></div>
+<div><label for="len">Length of each short</label><select id="len"><option value="20,35">About 30 seconds</option><option value="35,55" selected>About 45 seconds</option><option value="50,75">About 60 seconds</option></select></div>
+<div><label for="res">Quality</label><select id="res"><option value="720">720p (faster)</option><option value="1080">1080p</option></select></div>
+<div><label for="wm">Watermark</label><select id="wm"><option value="1">Small watermark (free)</option><option value="0">No watermark (paid plans, later)</option></select></div>
+</div>
+<p style="margin:14px 0 0"><button class="btn" id="go" disabled>Make my shorts</button></p>
+<div class="bar"><i id="pg"></i></div><div class="st" id="st">Pick a video to start.</div>
+</div>
+
+<div class="card" id="outc" style="display:none"><h2>3. Your shorts</h2><div class="clips" id="out"></div></div>
+</div>
+<video id="v" playsinline preload="auto" style="position:fixed;left:-9999px;width:2px;height:2px"></video>
+<canvas id="cv"></canvas>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const st=(t,p,e)=>{$("st").textContent=t;$("st").className="st"+(e?" err":"");if(p!=null)$("pg").style.width=p+"%"};
+let file=null,words=[],clips=[],pipe=null,busy=false;
+const HOOK=/\b(you|your|why|how|never|always|secret|mistake|best|worst|stop|important|biggest|truth|actually|nobody|everyone|free|money)\b/i;
+
+$("file").addEventListener("change",e=>{file=e.target.files[0]||null;$("go").disabled=!file;st(file?"Ready: "+file.name:"Pick a video to start.",0)});
+$("go").addEventListener("click",run);
+
+async function decodeAudio(f){
+  st("Reading the audio…",3);
+  const buf=await f.arrayBuffer();
+  const ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});
+  const ab=await ctx.decodeAudioData(buf);
+  const ch=ab.numberOfChannels,len=ab.length,out=new Float32Array(len);
+  for(let c=0;c<ch;c++){const d=ab.getChannelData(c);for(let i=0;i<len;i++)out[i]+=d[i]/ch}
+  ctx.close();return out;
+}
+async function loadModel(){
+  if(pipe)return pipe;
+  st("Loading the speech model (first time only, about 40 MB)…",8);
+  const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2");
+  env.allowLocalModels=false;
+  pipe=await pipeline("automatic-speech-recognition","Xenova/whisper-tiny.en",{progress_callback:p=>{if(p.status==="progress")st("Downloading model… "+Math.round(p.progress)+"%",8+p.progress*0.12)}});
+  return pipe;
+}
+async function transcribe(audio){
+  const p=await loadModel();
+  st("Listening to your video and writing subtitles. Long videos take a while…",22);
+  const r=await p(audio,{chunk_length_s:30,stride_length_s:5,return_timestamps:"word"});
+  const w=(r.chunks||[]).map(c=>({t:c.text.trim(),s:c.timestamp[0],e:c.timestamp[1]==null?c.timestamp[0]+.3:c.timestamp[1]})).filter(x=>x.t&&x.s!=null);
+  if(!w.length)throw new Error("No speech found in this video.");
+  return w;
+}
+function sentences(w){
+  const S=[];let cur=[];
+  w.forEach((x,i)=>{cur.push(x);const nx=w[i+1];if(/[.!?]$/.test(x.t)||(nx&&nx.s-x.e>0.8)||!nx){S.push(cur);cur=[]}});
+  return S;
+}
+function pick(w,n,minL,maxL){
+  const S=sentences(w),cands=[];
+  for(let i=0;i<S.length;i++){
+    let words=[];
+    for(let j=i;j<S.length;j++){
+      words=words.concat(S[j]);
+      const st0=S[i][0].s,en=S[j][S[j].length-1].e,d=en-st0;
+      if(d>maxL)break;
+      if(d>=minL){
+        const txt=words.map(x=>x.t).join(" ");
+        const dens=words.length/d;
+        const score=Math.min(dens,3.5)*2+(txt.match(/\?/g)||[]).length*1.5+(txt.match(/!/g)||[]).length+(HOOK.test(S[i].map(x=>x.t).join(" "))?3:0)+(HOOK.test(txt)?1:0);
+        cands.push({s:Math.max(0,st0-.15),e:en+.25,score,text:txt});
+      }
+    }
+  }
+  cands.sort((a,b)=>b.score-a.score);
+  const sel=[];
+  for(const c of cands){if(sel.length>=n)break;if(sel.every(x=>c.e<=x.s||c.s>=x.e))sel.push(c)}
+  if(!sel.length){const total=w[w.length-1].e;sel.push({s:0,e:Math.min(total,maxL),score:0,text:w.map(x=>x.t).join(" ")})}
+  return sel.sort((a,b)=>a.s-b.s);
+}
+function groupsFor(w,s,e){
+  const ws=w.filter(x=>x.s>=s-.05&&x.e<=e+.3),G=[];
+  for(let i=0;i<ws.length;i+=4)G.push(ws.slice(i,i+4));
+  return G;
+}
+function srt(G,off){
+  const f=t=>{t=Math.max(0,t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60),ms=Math.floor(t%1*1000);return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")+","+String(ms).padStart(3,"0")};
+  return G.map((g,i)=>(i+1)+"\n"+f(g[0].s-off)+" --> "+f(g[g.length-1].e-off)+"\n"+g.map(x=>x.t).join(" ")+"\n").join("\n");
+}
+let srcNode=null,dest=null,actx=null;
+function setupAudio(v){
+  if(srcNode)return;
+  actx=new (window.AudioContext||window.webkitAudioContext)();
+  srcNode=actx.createMediaElementSource(v);dest=actx.createMediaStreamDestination();srcNode.connect(dest);
+}
+function seek(v,t){return new Promise(r=>{const h=()=>{v.removeEventListener("seeked",h);r()};v.addEventListener("seeked",h);v.currentTime=t})}
+async function render(v,clip,G,H,wm,onp){
+  const Wd=Math.round(H*9/16),cv=$("cv"),c=cv.getContext("2d");
+  cv.width=Wd;cv.height=H;
+  await seek(v,clip.s);
+  const stream=cv.captureStream(30);
+  dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const types=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  const mime=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+  if(!mime)throw new Error("This browser cannot record video. Please use Chrome.");
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:H>=1920?8e6:4e6});
+  const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  const stopped=new Promise(r=>rec.onstop=r);
+  const vw=v.videoWidth,vh=v.videoHeight,sc=Math.max(Wd/vw,H/vh),fw=Wd,fh=vh*(Wd/vw);
+  const fs=Math.round(Wd*0.085);
+  function draw(){
+    const t=v.currentTime;
+    c.fillStyle="#000";c.fillRect(0,0,Wd,H);
+    c.save();c.globalAlpha=.55;c.drawImage(v,(Wd-vw*sc)/2,(H-vh*sc)/2,vw*sc,vh*sc);c.restore();
+    c.fillStyle="rgba(0,0,0,.45)";c.fillRect(0,0,Wd,H);
+    c.drawImage(v,0,(H-fh)/2,fw,fh);
+    const g=G.find(g=>t>=g[0].s-.05&&t<=g[g.length-1].e+.25);
+    if(g){
+      c.font="900 "+fs+"px system-ui,Arial,sans-serif";c.textAlign="left";c.textBaseline="middle";c.lineJoin="round";c.lineWidth=fs*.22;c.strokeStyle="#000";
+      const sp=c.measureText(" ").width,ws=g.map(x=>c.measureText(x.t).width),tot=ws.reduce((a,b)=>a+b,0)+sp*(g.length-1);
+      let lines=[g.map((x,i)=>i)];
+      if(tot>Wd*.9){const h=Math.ceil(g.length/2);lines=[g.map((x,i)=>i).slice(0,h),g.map((x,i)=>i).slice(h)]}
+      lines.forEach((ln,li)=>{
+        const lw=ln.reduce((a,i)=>a+ws[i],0)+sp*(ln.length-1);let x=(Wd-lw)/2;const y=H*.72+li*fs*1.2;
+        ln.forEach(i=>{const act=t>=g[i].s&&t<=g[i].e+.05;c.fillStyle=act?"#ffd23d":"#fff";c.strokeText(g[i].t,x,y);c.fillText(g[i].t,x,y);x+=ws[i]+sp});
+      });
+    }
+    if(wm){c.font="700 "+Math.round(Wd*.035)+"px system-ui,Arial,sans-serif";c.textAlign="right";c.fillStyle="rgba(255,255,255,.75)";c.textBaseline="alphabetic";c.fillText("Made with ClipSnap",Wd-18,H-24)}
+  }
+  v.muted=false;v.volume=1;if(actx.state==="suspended")await actx.resume();
+  rec.start(500);
+  await v.play();
+  await new Promise(res=>{
+    const tick=()=>{draw();onp((v.currentTime-clip.s)/(clip.e-clip.s));if(v.currentTime>=clip.e||v.ended)res();else requestAnimationFrame(tick)};
+    tick();
+  });
+  v.pause();rec.stop();await stopped;
+  const ext=mime.startsWith("video/mp4")?"mp4":"webm";
+  return {blob:new Blob(chunks,{type:mime.split(";")[0]}),ext};
+}
+async function run(){
+  if(busy||!file)return;busy=true;$("go").disabled=true;$("outc").style.display="none";$("out").innerHTML="";
+  try{
+    const audio=await decodeAudio(file);
+    words=await transcribe(audio);
+    const [mn,mx]=$("len").value.split(",").map(Number),n=Math.max(1,Math.min(10,+$("n").value||3));
+    clips=pick(words,n,mn,mx);
+    const v=$("v");v.src=URL.createObjectURL(file);
+    await new Promise((r,j)=>{v.onloadedmetadata=r;v.onerror=()=>j(new Error("Could not open this video file."))});
+    if(!v.videoWidth)throw new Error("This file has no video picture. Please choose a video file.");
+    setupAudio(v);
+    const H=+$("res").value*16/9>1900?1920:1280,wm=$("wm").value==="1";
+    for(let i=0;i<clips.length;i++){
+      const cl=clips[i],G=groupsFor(words,cl.s,cl.e);
+      st("Making short "+(i+1)+" of "+clips.length+". Keep this tab open…",30+i/clips.length*70);
+      const r=await render(v,cl,G,H,wm,p=>{$("pg").style.width=(30+(i+Math.min(1,p))/clips.length*70)+"%"});
+      const url=URL.createObjectURL(r.blob),sb=URL.createObjectURL(new Blob([srt(G,cl.s)],{type:"text/plain"}));
+      const d=document.createElement("div");d.className="clip";
+      d.innerHTML='<video controls playsinline src="'+url+'"></video><b>Short '+(i+1)+'</b><small>'+Math.round(cl.e-cl.s)+' seconds</small><a class="btn" href="'+url+'" download="clipsnap-short-'+(i+1)+'.'+r.ext+'">Download video</a><a class="btn o" href="'+sb+'" download="clipsnap-short-'+(i+1)+'.srt">Download subtitles</a>';
+      $("out").appendChild(d);$("outc").style.display="block";
+    }
+    st("Done. Your shorts are ready below.",100);
+  }catch(e){console.error(e);st("Something went wrong: "+(e&&e.message||e)+". Try a shorter video, or use Chrome on a computer.",0,true)}
+  busy=false;$("go").disabled=false;
+}
+</script>
+</body>
+</html>
