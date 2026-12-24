@@ -34,7 +34,7 @@ canvas{display:none}.hero{display:grid;gap:10px}.hero input[type=url]{width:100%
 <div class="card">
 <h2>1. Choose your video</h2>
 <div class="hero"><input type="url" id="url" placeholder="Paste a direct video link (.mp4) or upload a file below"><input type="file" id="file" accept="video/*,audio/*"></div>
-<p class="tip" style="margin-top:12px">Use videos you made or have the rights to. Works best in Chrome on a computer. Keep this tab open and in front while it works.</p>
+<p class="tip" style="margin-top:12px">Use videos you made or have the rights to. Works best in Chrome on a computer. Keep this tab open and in front while it works. A 1-hour video can take 20 to 40 minutes.</p>
 </div>
 
 <div class="card">
@@ -65,15 +65,6 @@ function chk(){$("go").disabled=!(file||$("url").value.trim())}
 $("url").addEventListener("input",chk);
 $("go").addEventListener("click",run);
 
-async function decodeAudio(f){
-  st("Reading the audio…",3);
-  const buf=await f.arrayBuffer();
-  const ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});
-  const ab=await ctx.decodeAudioData(buf);
-  const ch=ab.numberOfChannels,len=ab.length,out=new Float32Array(len);
-  for(let c=0;c<ch;c++){const d=ab.getChannelData(c);for(let i=0;i<len;i++)out[i]+=d[i]/ch}
-  ctx.close();return out;
-}
 async function loadModel(){
   if(pipe)return pipe;
   st("Loading the speech model (first time only, about 40 MB)…",8);
@@ -83,10 +74,14 @@ async function loadModel(){
   return pipe;
 }
 async function transcribe(audio){
-  const p=await loadModel();
-  st("Listening to your video and writing subtitles. Long videos take a while…",22);
-  const r=await p(audio,{chunk_length_s:30,stride_length_s:5,return_timestamps:"word"});
-  const w=(r.chunks||[]).map(c=>({t:c.text.trim(),s:c.timestamp[0],e:c.timestamp[1]==null?c.timestamp[0]+.3:c.timestamp[1]})).filter(x=>x.t&&x.s!=null);
+  const p=await loadModel(),SL=600*16000,w=[];
+  for(let off=0;off<audio.length;off+=SL){
+    const mins=Math.round(off/16000/60),tot=Math.ceil(audio.length/16000/60);
+    st("Writing subtitles: minute "+mins+" of "+tot+". Long videos take a while, keep this tab open…",20+off/audio.length*40);
+    const r=await p(audio.subarray(off,Math.min(audio.length,off+SL)),{chunk_length_s:30,stride_length_s:5,return_timestamps:"word"});
+    const o=off/16000;
+    (r.chunks||[]).forEach(c=>{const t=c.text.trim();if(t&&c.timestamp[0]!=null)w.push({t:t,s:c.timestamp[0]+o,e:(c.timestamp[1]==null?c.timestamp[0]+.3:c.timestamp[1])+o})});
+  }
   if(!w.length)throw new Error("No speech found in this video.");
   return w;
 }
@@ -131,6 +126,24 @@ function setupAudio(v){
   if(srcNode)return;
   actx=new (window.AudioContext||window.webkitAudioContext)();
   srcNode=actx.createMediaElementSource(v);dest=actx.createMediaStreamDestination();srcNode.connect(dest);
+}
+async function captureAudio(v){
+  setupAudio(v);if(actx.state==="suspended")await actx.resume();
+  const proc=actx.createScriptProcessor(4096,2,1),mute=actx.createGain();mute.gain.value=0;
+  const step=actx.sampleRate/16000,parts=[];let pos=0,total=0;
+  proc.onaudioprocess=e=>{
+    const L=e.inputBuffer.getChannelData(0),R=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):L,n=L.length,out=new Float32Array(Math.ceil((n-pos)/step)+1);let k=0;
+    for(let q=pos;q<n-1;q+=step){const i=Math.floor(q),f=q-i;out[k++]=((L[i]+R[i])*(1-f)+(L[i+1]+R[i+1])*f)/2}
+    pos=pos+k*step-n;if(pos<0)pos=0;parts.push(out.subarray(0,k));total+=k;
+  };
+  srcNode.connect(proc);proc.connect(mute);mute.connect(actx.destination);
+  v.currentTime=0;v.playbackRate=8;
+  const timer=setInterval(()=>{if(v.duration)st("Reading the audio… "+Math.round(v.currentTime/v.duration*100)+"%",2+v.currentTime/v.duration*16)},500);
+  await v.play();
+  await new Promise(r=>{v.onended=r});
+  clearInterval(timer);v.playbackRate=1;srcNode.disconnect(proc);proc.disconnect();
+  const audio=new Float32Array(total);let o=0;parts.forEach(x=>{audio.set(x,o);o+=x.length});
+  return audio;
 }
 function seek(v,t){return new Promise(r=>{const h=()=>{v.removeEventListener("seeked",h);r()};v.addEventListener("seeked",h);v.currentTime=t})}
 async function render(v,clip,G,H,wm,onp){
@@ -188,14 +201,14 @@ async function run(){
   if(busy||(!file&&!$("url").value.trim()))return;busy=true;$("go").disabled=true;$("outc").style.display="none";$("out").innerHTML="";
   try{
     if(!file)file=await fetchLink($("url").value.trim());
-    const audio=await decodeAudio(file);
-    words=await transcribe(audio);
-    const [mn,mx]=$("len").value.split(",").map(Number),n=Math.max(1,Math.min(10,+$("n").value||3));
-    clips=pick(words,n,mn,mx);
+    try{if(navigator.wakeLock)await navigator.wakeLock.request("screen")}catch(e){}
     const v=$("v");v.src=URL.createObjectURL(file);
     await new Promise((r,j)=>{v.onloadedmetadata=r;v.onerror=()=>j(new Error("Could not open this video file."))});
     if(!v.videoWidth)throw new Error("This file has no video picture. Please choose a video file.");
-    setupAudio(v);
+    const audio=await captureAudio(v);
+    words=await transcribe(audio);
+    const [mn,mx]=$("len").value.split(",").map(Number),n=Math.max(1,Math.min(10,+$("n").value||3));
+    clips=pick(words,n,mn,mx);
     const H=+$("res").value*16/9>1900?1920:1280,wm=$("wm").value==="1";
     for(let i=0;i<clips.length;i++){
       const cl=clips[i],G=groupsFor(words,cl.s,cl.e);
