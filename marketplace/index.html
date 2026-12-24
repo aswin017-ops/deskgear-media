@@ -25,6 +25,7 @@ input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);
 textarea{min-height:90px}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 .btn{background:var(--acc);color:var(--on);border:0;padding:12px 18px;border-radius:10px;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.5}
 .btn.big{width:100%;padding:15px;font-size:17px}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.ok{background:var(--ok);color:#fff}.btn.bad{background:var(--bad);color:#fff}
@@ -43,98 +44,143 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 .detail .pic{border-radius:14px;font-size:120px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .tag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;border:1px solid var(--line)}
-.code{font:800 34px/1 "Trebuchet MS",system-ui,sans-serif;letter-spacing:6px;background:var(--tag);color:var(--tagink);display:inline-block;padding:10px 16px;border-radius:10px}
 .note{color:var(--mut);font-size:14px}.empty{text-align:center;color:var(--mut);padding:30px 10px}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer}
-.spec{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:14px;margin:12px 0}
-.photos{display:flex;gap:8px;overflow-x:auto}.photos img{height:200px;border-radius:10px;border:1px solid var(--line);display:block}.foot{display:flex;gap:16px;flex-wrap:wrap;margin-top:28px;font-size:14px}.foot a{color:var(--mut)}
-li{margin:6px 0}
+.spec{display:grid;grid-template-columns:120px 1fr;gap:6px 10px;font-size:14px;margin:12px 0}
+.photos{display:flex;gap:8px;overflow-x:auto}.photos img{height:200px;border-radius:10px;border:1px solid var(--line);display:block}
+.err{color:var(--bad);font-weight:700;font-size:14px}.okmsg{color:var(--ok);font-weight:700;font-size:14px}
+.foot{display:flex;gap:16px;flex-wrap:wrap;margin-top:28px;font-size:14px}.foot a{color:var(--mut)}
 </style>
 </head>
 <body>
-<div class="build">🚧 Under construction. This is a preview: listings are examples, and no payments are taken yet.</div>
+<div class="build">🚧 Under construction. Listings are reviewed before they go live. Payments are not available yet.</div>
 <header><a class="logo" href="#home">DeskGear<span>Market</span></a><nav id="nav"></nav></header>
-<main id="app"></main>
-<script>
-var EMO={Phones:"📱",Computers:"💻",Home:"🏠",Other:"📦"};
-var items=[
-{id:1,t:"Refurbished phone, 128 GB (example)",p:320,c:"Phones",cond:"Good",a:"Brampton",s:"Sample seller",d:"Example listing. Tested and reset, new battery, charger included.",st:"live",br:"Example",inc:"Charger and cable",iss:"None known",pt:"Weekdays after 5 pm",neg:true},
-{id:2,t:"Laptop, 16 GB RAM (example)",p:250,c:"Computers",cond:"Like new",a:"Mississauga",s:"Sample seller",d:"Example listing. Fast SSD, Windows 11, small scratch on the lid.",st:"live",br:"Example",inc:"Power adapter",iss:"Small scratch on lid",pt:"Weekends"},
-{id:3,t:"Cordless stick vacuum (example)",p:120,c:"Home",cond:"Good",a:"Brampton",s:"Sample seller",d:"Example listing. Full suction, two attachments, wall mount.",st:"live"},
-{id:4,t:"Wooden study desk (example)",p:60,c:"Home",cond:"Fair",a:"Brampton",s:"Sample seller",d:"Example listing. 120 cm wide with one drawer. Pickup only.",st:"live"},
-{id:5,t:"Bluetooth speaker (example)",p:35,c:"Other",cond:"Good",a:"Mississauga",s:"Sample seller",d:"Example listing. Loud and clear, about 10 hours of battery.",st:"live"},
-{id:6,t:"27-inch monitor, 1080p (example)",p:90,c:"Computers",cond:"Good",a:"Brampton",s:"Sample seller",d:"Example listing. HDMI cable included, no dead pixels.",st:"live"}
-];
-var ADM=/[?&]admin=1/.test(location.search),photos=[],orders=[],cat="All",q="",msg="",nextId=7,lastOrder=null,FEE=10;
-function E(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function $(id){return document.getElementById(id)}
-function money(n){return "$"+Number(n).toFixed(0)}
-function pending(){return items.filter(function(i){return i.st==="pending"}).length}
-function pic(i){return i.img&&i.img.length?'<div class="pic"><img src="'+i.img[0]+'" alt=""></div>':'<div class="pic">'+EMO[i.c]+'</div>'}
-function card(i){return '<a class="card" href="#item-'+i.id+'">'+pic(i)+'<div class="info"><b>'+E(i.t)+'</b><div class="meta">'+E(i.a)+' · '+E(i.cond)+'</div><span class="price">'+money(i.p)+'</span></div></a>'}
-function filt(){return items.filter(function(i){return i.st==="live"&&(cat==="All"||i.c===cat)&&(i.t+i.d).toLowerCase().indexOf(q.toLowerCase())>-1})}
+<main id="app"><div class="empty">Loading…</div></main>
+<script type="module">
+import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const sb=createClient("https://vwqphbmzejprzsojkkph.supabase.co","sb_publishable_okCyi0Yf_A9ySepXsjRZoQ_R3nxwgrh");
+const EMO={Phones:"📱",Computers:"💻",Home:"🏠",Other:"📦"};
+let user=null,isAdmin=false,listings=[],cat="All",q="",photos=[],msg="",authMode="in";
+const $=id=>document.getElementById(id);
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money=n=>"$"+Number(n).toFixed(0);
+const url=p=>sb.storage.from("listing-photos").getPublicUrl(p).data.publicUrl;
+const pic=l=>l.photos&&l.photos.length?'<div class="pic"><img src="'+url(l.photos[0])+'" alt=""></div>':'<div class="pic">'+(EMO[l.category]||"📦")+'</div>';
+const card=l=>'<a class="card" href="#item-'+l.id+'">'+pic(l)+'<div class="info"><b>'+E(l.title)+'</b><div class="meta">'+E(l.area)+' · '+E(l.condition)+'</div><span class="price">'+money(l.price)+'</span></div></a>';
+
+async function refreshUser(){
+  const {data}=await sb.auth.getSession();user=data.session?data.session.user:null;isAdmin=false;
+  if(user){const r=await sb.rpc("is_admin");isAdmin=r.data===true}
+}
+async function loadApproved(){
+  const {data,error}=await sb.from("listings").select("*").eq("status","approved").order("created_at",{ascending:false});
+  listings=error?[]:data;
+}
+function nav(v){
+  const t=[["home","Browse"],["sell","Sell"]];
+  if(user)t.push(["mine","My listings"]);
+  if(isAdmin)t.push(["admin","Admin"]);
+  t.push(user?["logout","Log out"]:["login","Log in"]);
+  $("nav").innerHTML=t.map(x=>'<a href="#'+x[0]+'"'+(x[0]===v?' class="on"':'')+'>'+x[1]+'</a>').join("");
+}
+function filt(){return listings.filter(l=>(cat==="All"||l.category===cat)&&(l.title+l.description).toLowerCase().includes(q.toLowerCase()))}
 function home(){
-  var cats=["All","Phones","Computers","Home","Other"],l=filt();
-  return '<h1>Buy local. Pick it up today.</h1><p class="sub">Find items near you and collect with a pickup code.</p><input id="q" type="search" placeholder="Search items" value="'+E(q)+'" oninput="q=this.value;list()"><div class="chips">'+cats.map(function(c){return '<button class="chip'+(c===cat?' on':'')+'" onclick="cat=\''+c+'\';show()">'+c+'</button>'}).join("")+'</div><div class="grid" id="grid">'+(l.length?l.map(card).join(""):'<div class="empty">No items found.</div>')+'</div>';
+  const cats=["All","Phones","Computers","Home","Other"],l=filt();
+  return '<h1>Buy local. Pick it up today.</h1><p class="sub">Find items near you. Every listing is checked before it appears.</p><input id="q" type="search" placeholder="Search items" value="'+E(q)+'"><div class="chips">'+cats.map(c=>'<button class="chip'+(c===cat?' on':'')+'" data-cat="'+c+'">'+c+'</button>').join("")+'</div><div class="grid" id="grid">'+(l.length?l.map(card).join(""):'<div class="empty">No listings yet. Be the first to <a href="#sell">sell something</a>.</div>')+'</div>';
 }
-function list(){var l=filt();$("grid").innerHTML=l.length?l.map(card).join(""):'<div class="empty">No items found.</div>'}
-function gallery(i){if(!i.img||!i.img.length)return pic(i);return '<div class="pic"><img id="mainimg" src="'+i.img[0]+'" alt="'+E(i.t)+'"></div>'+(i.img.length>1?'<div class="thumbs">'+i.img.map(function(s){return '<img src="'+s+'" alt="" onclick="$(\'mainimg\').src=this.src">'}).join("")+'</div>':'')}
-function specs(i){var r=[["Brand",i.br],["Included",i.inc],["Known issues",i.iss],["Pickup times",i.pt],["Category",i.c]].filter(function(x){return x[1]});return '<div class="spec">'+r.map(function(x){return '<b>'+x[0]+'</b><span>'+E(x[1])+'</span>'}).join("")+'</div>'}
-function item(id){
-  var i=items.filter(function(x){return x.id===id})[0];
-  if(!i)return '<div class="empty">Not available. <a href="#home">Back to browse</a></div>';
-  var buy;
-  if(lastOrder&&lastOrder.item===i.id){buy='<div class="panel"><b>Demo reservation. Your practice pickup code:</b><br><br><span class="code">'+lastOrder.code+'</span><p class="note">No payment was taken. Real buying opens when the marketplace launches.</p></div>'}
-  else if(i.st!=="live"||i.s==="You"){buy='<div class="panel"><span class="tag">'+(i.st==="pending"?"Waiting for admin approval":i.st==="sold"?"Sold":i.s==="You"?"This is your listing":"Reserved")+'</span></div>'}
-  else{buy='<div class="panel"><label for="nm">Your name</label><input id="nm" placeholder="Your name"><label style="display:flex;gap:8px;font-weight:400;align-items:flex-start"><input id="ag" type="checkbox" style="width:auto;margin-top:4px"> I agree to the <a href="#terms">Terms</a>, <a href="#returns">Returns and refunds</a> and <a href="#safety">pickup safety tips</a>.</label><br><button class="btn big" onclick="buy('+i.id+')">Reserve (demo, no payment)</button><p class="note">Pickup only. No shipping. Inspect the item before you take it.</p></div>'}
-  return '<p><a href="#home">← Back to browse</a></p><div class="detail"><div>'+gallery(i)+'</div><div><h1>'+E(i.t)+'</h1><span class="price">'+money(i.p)+'</span><p class="meta">'+E(i.cond)+' condition · Pickup in '+E(i.a)+' · Seller: '+E(i.s)+(i.neg?' · Open to offers':'')+'</p><p>'+E(i.d)+'</p>'+specs(i)+buy+'<p><button class="btn ghost" onclick="rep('+i.id+')">'+(i.rep?'Reported. Thank you':'Report this listing')+'</button></p></div></div>';
+function specs(l){const r=[["Seller",l.seller_name],["Category",l.category],["Brand and model",l.brand],["Included",l.included],["Known issues",l.issues],["Pickup times",l.pickup_times]].filter(x=>x[1]);return '<div class="spec">'+r.map(x=>'<b>'+x[0]+'</b><span>'+E(x[1])+'</span>').join("")+'</div>'}
+function gallery(l){
+  if(!l.photos||!l.photos.length)return pic(l);
+  return '<div class="pic"><img id="mainimg" src="'+url(l.photos[0])+'" alt="'+E(l.title)+'"></div>'+(l.photos.length>1?'<div class="thumbs">'+l.photos.map(p=>'<img src="'+url(p)+'" alt="" data-big="'+url(p)+'">').join("")+'</div>':'');
 }
-function rep(id){items.filter(function(x){return x.id===id})[0].rep=true;show()}
-function dis(id){items.filter(function(x){return x.id===id})[0].rep=false;show()}
-function buy(id){
-  if(!$("ag").checked){$("ag").focus();return}var n=$("nm").value.trim();if(!n){$("nm").focus();$("nm").placeholder="Enter your name to continue";return}
-  var i=items.filter(function(x){return x.id===id})[0];
-  var o={id:orders.length+1,item:id,title:i.t,price:i.p,buyer:n,code:String(1000+Math.floor(Math.random()*9000))};
-  orders.push(o);lastOrder=o;i.st="reserved";show();
+async function item(id){
+  let l=listings.find(x=>x.id===id);
+  if(!l){const r=await sb.from("listings").select("*").eq("id",id).maybeSingle();l=r.data}
+  if(!l)return '<div class="empty">This item is not available. <a href="#home">Back to browse</a></div>';
+  const st=l.status!=="approved"?'<span class="tag">'+({pending:"Waiting for review",rejected:"Not approved",sold:"Sold"}[l.status])+'</span> ':"";
+  return '<p><a href="#home">← Back to browse</a></p><div class="detail"><div>'+gallery(l)+'</div><div><h1>'+E(l.title)+'</h1>'+st+'<span class="price">'+money(l.price)+'</span><p class="meta">'+E(l.condition)+' condition · Pickup in '+E(l.area)+(l.negotiable?' · Open to offers':'')+'</p><p>'+E(l.description)+'</p>'+specs(l)+'<div class="panel"><b>Interested?</b><p class="note">Messaging and secure payment are coming soon. Meet in a public place and inspect the item before you pay.</p></div></div></div>';
 }
-function myorders(){
-  return '<h1>My orders</h1><p class="sub">Demo reservations. No payments are taken.</p>'+(orders.length?orders.map(function(o){return '<div class="panel"><div class="row"><div><b>'+E(o.title)+'</b><div class="meta">'+money(o.price)+' · demo</div></div><span class="code" style="font-size:24px">'+o.code+'</span></div></div>'}).join(""):'<div class="empty">No orders yet. <a href="#home">Browse items</a></div>');
+function loginView(){
+  return '<h1>'+(authMode==="in"?"Log in":"Create an account")+'</h1><p class="sub">Needed to sell items and see your listings.</p><div class="panel"><label for="em">Email</label><input id="em" type="email" autocomplete="email"><label for="pw">Password (at least 8 characters)</label><input id="pw" type="password" autocomplete="'+(authMode==="in"?"current-password":"new-password")+'"><div id="am" class="err"></div><br><button class="btn big" id="authgo">'+(authMode==="in"?"Log in":"Sign up")+'</button><p class="note"><a href="#" id="swap">'+(authMode==="in"?"New here? Create an account":"Already have an account? Log in")+'</a></p></div>';
 }
-function prev(){var p=$("prev");if(p)p.innerHTML=photos.map(function(s,k){return '<img src="'+s+'" alt="Photo '+(k+1)+'. Tap to remove" onclick="photos.splice('+k+',1);prev()">'}).join("")}
-function pick(el){[].slice.call(el.files).slice(0,4-photos.length).forEach(function(f){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);photos.push(c.toDataURL("image/jpeg",.8));prev()};im.src=r.result};r.readAsDataURL(f)});el.value=""}
-function sell(){
-  return '<h1>Sell an item</h1><p class="sub">Preview only: listings here are not saved or shown to other visitors yet.</p>'+(msg?'<div class="panel"><b>'+msg+'</b></div>':'')+
-  '<div class="panel"><label for="t">Title</label><input id="t" placeholder="e.g. Tablet, 64 GB"><label for="p">Price ($)</label><input id="p" type="number" min="0" inputmode="numeric"><p class="note">A '+FEE+'% fee is planned when an item sells.</p><label for="c">Category</label><select id="c"><option>Phones</option><option>Computers</option><option>Home</option><option>Other</option></select><label for="cd">Condition</label><select id="cd"><option>Like new</option><option>Good</option><option>Fair</option></select><label for="a">Pickup area (city only)</label><input id="a" placeholder="e.g. Brampton"><label for="ph">Photos (1 to 4)</label><input id="ph" type="file" accept="image/*" multiple onchange="pick(this)"><div class="thumbs" id="prev"></div><label for="br">Brand and model</label><input id="br"><label for="iss">Known issues</label><input id="iss" placeholder="Be honest, or write None known"><label for="d">Description</label><textarea id="d"></textarea><label style="display:flex;gap:8px;font-weight:400;align-items:flex-start"><input id="ok" type="checkbox" style="width:auto;margin-top:4px"> I own this item and it is legal to sell.</label><div id="err" class="note" style="color:var(--bad);font-weight:700"></div><br><button class="btn big" onclick="submitSell()">Submit for approval</button></div>';
+function sellView(){
+  if(!user)return '<h1>Sell an item</h1><div class="panel"><p>Please <a href="#login">log in or create an account</a> to list an item. Every listing is reviewed before it goes live.</p></div>';
+  return '<h1>Sell an item</h1><p class="sub">Your listing goes live after review.</p><div class="panel"><label for="sn">Your display name</label><input id="sn" placeholder="First name only is fine"><label for="t">Title</label><input id="t" placeholder="e.g. Tablet, 64 GB"><label for="p">Price ($)</label><input id="p" type="number" min="0" inputmode="numeric"><label for="c">Category</label><select id="c"><option>Phones</option><option>Computers</option><option>Home</option><option>Other</option></select><label for="cd">Condition</label><select id="cd"><option>Like new</option><option>Good</option><option>Fair</option></select><label for="a">Pickup area (city only)</label><input id="a" placeholder="e.g. Brampton"><label for="ph">Photos (1 to 4, clear and well lit)</label><input id="ph" type="file" accept="image/*" multiple><div class="thumbs" id="prev"></div><p class="note">Tap a photo to remove it. The first photo is the cover.</p><label for="br">Brand and model</label><input id="br"><label for="inc">What is included</label><input id="inc"><label for="iss">Known issues</label><input id="iss" placeholder="Be honest, or write None known"><label for="pt">Pickup days and times</label><input id="pt"><label for="neg">Price type</label><select id="neg"><option value="f">Fixed price</option><option value="o">Open to offers</option></select><label for="d">Description</label><textarea id="d"></textarea><label style="display:flex;gap:8px;font-weight:400;align-items:flex-start"><input id="ok" type="checkbox" style="width:auto;margin-top:4px"> I own this item, it is legal to sell, and the photos are mine.</label><div id="err" class="err"></div><br><button class="btn big" id="subgo">Submit for review</button></div>';
 }
-function submitSell(){
-  var t=$("t").value.trim(),p=$("p").value,a=$("a").value.trim();
-  if(!t||!p||!a||!photos.length||!$("ok").checked){$("err").textContent="Add a title, price, pickup area and at least one photo, then tick the confirmation.";return}
-  items.push({id:nextId++,t:t,p:+p,c:$("c").value,cond:$("cd").value,a:a,s:"You",d:$("d").value.trim()||"No description.",st:"pending",img:photos.slice(),br:$("br").value.trim(),iss:$("iss").value.trim()});photos=[];
-  msg="Thank you. Your listing was sent for review. We will approve it before it goes live. (Preview only: nothing is saved yet.)";show();
+function prev(){const p=$("prev");if(p)p.innerHTML=photos.map((f,k)=>'<img src="'+f.url+'" alt="Photo '+(k+1)+'. Tap to remove" data-rm="'+k+'">').join("")}
+function resize(file){
+  return new Promise((res,rej)=>{const r=new FileReader();r.onerror=()=>rej(new Error("Could not read a photo"));r.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error("A file is not a valid image"));im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(new Error("Photo failed")),"image/jpeg",.82)};im.src=r.result};r.readAsDataURL(file)});
 }
-function admin(){
-  var pend=items.filter(function(i){return i.st==="pending"}),h='<h1>Admin</h1><p class="sub">Preview of the review screen. Preview only, not saved.</p><h2>Listings to review ('+pend.length+')</h2>';
-  h+=pend.length?pend.map(function(i){var d=[["Seller",i.s],["Price",money(i.p)],["Category",i.c],["Condition",i.cond],["Pickup area",i.a],["Brand and model",i.br],["Known issues",i.iss],["Included",i.inc],["Pickup times",i.pt]].filter(function(x){return x[1]}).map(function(x){return '<b>'+x[0]+'</b><span>'+E(x[1])+'</span>'}).join("");return '<div class="panel"><div class="photos">'+(i.img||[]).map(function(s){return '<a href="'+s+'" target="_blank"><img src="'+s+'" alt="Listing photo"></a>'}).join("")+'</div><h2 style="margin:10px 0 4px">'+E(i.t)+'</h2><div class="spec">'+d+'</div><p>'+E(i.d)+'</p><div class="row" style="justify-content:flex-start"><button class="btn ok" onclick="mod('+i.id+',true)">Approve</button><button class="btn bad" onclick="mod('+i.id+',false)">Reject</button></div></div>'}).join(""):'<div class="empty">Nothing to review.</div>';
-  var rp=items.filter(function(i){return i.rep});
-  h+='<h2>Reported ('+rp.length+')</h2>'+(rp.length?rp.map(function(i){return '<div class="panel"><div class="row"><b>'+E(i.t)+'</b><div class="row"><button class="btn bad" onclick="mod('+i.id+',false)">Remove</button><button class="btn ghost" onclick="dis('+i.id+')">Keep</button></div></div></div>'}).join(""):'<div class="empty">No reports.</div>');
-  return h;
+async function submitSell(){
+  const g=id=>$(id).value.trim(),err=$("err");err.textContent="";
+  if(!g("sn")||!g("t")||!g("p")||!g("a")||!photos.length||!$("ok").checked){err.textContent="Add your name, title, price, pickup area and at least one photo, then tick the confirmation.";return}
+  const b=$("subgo");b.disabled=true;b.textContent="Uploading…";
+  try{
+    const paths=[];
+    for(const f of photos){const path=user.id+"/"+crypto.randomUUID()+".jpg";const r=await sb.storage.from("listing-photos").upload(path,f.blob,{contentType:"image/jpeg"});if(r.error)throw r.error;paths.push(path)}
+    const r=await sb.from("listings").insert({seller_name:g("sn"),title:g("t"),price:+g("p"),category:$("c").value,condition:$("cd").value,area:g("a"),brand:g("br")||null,included:g("inc")||null,issues:g("iss")||null,pickup_times:g("pt")||null,negotiable:$("neg").value==="o",description:g("d"),photos:paths});
+    if(r.error)throw r.error;
+    photos=[];msg="Thank you. Your listing was sent for review. It will appear once approved.";location.hash="#mine";route();
+  }catch(e){err.textContent="Could not submit: "+(e.message||e);b.disabled=false;b.textContent="Submit for review"}
 }
-function mod(id,ok){var i=items.filter(function(x){return x.id===id})[0];if(ok)i.st="live";else items=items.filter(function(x){return x.id!==id});show()}
-var POL={
-terms:["Terms of use",["Sellers must own what they list and describe it honestly.","Buyers must inspect the item at pickup.","Not allowed: stolen goods, weapons, counterfeit items, recalled products and anything illegal.","All sales are pickup only. There is no shipping.","These terms are a draft for the preview."]],
-safety:["Safety tips",["Meet in a public, well lit place.","Bring a friend and tell someone where you are going.","Inspect and test the item before you pay.","Never pay or share codes outside the site.","Do not share your home address in messages.","Leave if anything feels wrong."]],
-returns:["Returns and refunds",["Final rules will be published before launch.","Planned: reserve an item, inspect it at pickup and refuse it for a full refund if it is not as described.","No payments are taken in this preview."]]};
-function policy(k){return '<p><a href="#home">← Back to browse</a></p><h1>'+POL[k][0]+'</h1><div class="panel"><ul>'+POL[k][1].map(function(s){return '<li>'+s+'</li>'}).join("")+'</ul></div><p class="note">Draft text, not legal advice.</p>'}
-function foot(){return '<div class="foot"><a href="#terms">Terms</a><a href="#safety">Safety tips</a><a href="#returns">Returns and refunds</a></div>'}
-function show(){
-  var v=(location.hash||"#home").slice(1),m=v.match(/^item-(\d+)$/),html;
-  if(m)html=item(+m[1]);else if(POL.hasOwnProperty(v))html=policy(v);else if(v==="sell")html=sell();else if(v==="admin"&&ADM)html=admin();else if(v==="orders")html=myorders();else html=home();
-  var tabs=[["home","Browse"],["sell","Sell"],["orders","My orders"]].concat(ADM?[["admin","Admin"+(pending()?" ("+pending()+")":"")]]:[]),cur=m?"home":v;
-  $("nav").innerHTML=tabs.map(function(t){return '<a href="#'+t[0]+'"'+(t[0]===cur?' class="on"':'')+'>'+t[1]+'</a>'}).join("");
-  $("app").innerHTML=html+foot();if(v==="sell")prev();else msg="";
+async function mine(){
+  if(!user)return '<h1>My listings</h1><div class="panel"><a href="#login">Log in</a> to see your listings.</div>';
+  const {data}=await sb.from("listings").select("*").eq("seller_id",user.id).order("created_at",{ascending:false});
+  const L={pending:"Waiting for review",approved:"Live",rejected:"Not approved",sold:"Sold"};
+  return '<h1>My listings</h1>'+(msg?'<div class="panel okmsg">'+E(msg)+'</div>':'')+((data&&data.length)?data.map(l=>'<div class="panel"><div class="row"><div><a href="#item-'+l.id+'"><b>'+E(l.title)+'</b></a><div class="meta">'+money(l.price)+'</div>'+(l.status==="rejected"&&l.reject_reason?'<div class="note">Reason: '+E(l.reject_reason)+'</div>':'')+'</div><div class="row"><span class="tag">'+L[l.status]+'</span>'+(l.status==="approved"?'<button class="btn ghost" data-sold="'+l.id+'">Mark as sold</button>':'')+'</div></div></div>').join(""):'<div class="empty">No listings yet. <a href="#sell">Sell an item</a></div>');
 }
-window.addEventListener("hashchange",function(){window.scrollTo(0,0);show()});
-show();
+async function admin(){
+  if(!isAdmin)return '<div class="empty">This page is for the store owner only.</div>';
+  const {data,error}=await sb.from("listings").select("*").eq("status","pending").order("created_at");
+  if(error)return '<div class="err">'+E(error.message)+'</div>';
+  return '<h1>Admin</h1><h2>Listings to review ('+data.length+')</h2>'+(data.length?data.map(l=>{
+    const d=[["Seller",l.seller_name],["Price",money(l.price)],["Category",l.category],["Condition",l.condition],["Pickup area",l.area],["Brand and model",l.brand],["Known issues",l.issues],["Included",l.included],["Pickup times",l.pickup_times],["Open to offers",l.negotiable?"Yes":"No"]].filter(x=>x[1]).map(x=>'<b>'+x[0]+'</b><span>'+E(x[1])+'</span>').join("");
+    return '<div class="panel"><div class="photos">'+(l.photos||[]).map(p=>'<a href="'+url(p)+'" target="_blank" rel="noopener"><img src="'+url(p)+'" alt="Listing photo"></a>').join("")+'</div><h2 style="margin:10px 0 4px">'+E(l.title)+'</h2><div class="spec">'+d+'</div><p>'+E(l.description)+'</p><label for="rr-'+l.id+'">Reason (only if rejecting)</label><input id="rr-'+l.id+'"><br><br><div class="row" style="justify-content:flex-start"><button class="btn ok" data-ap="'+l.id+'">Approve</button><button class="btn bad" data-rj="'+l.id+'">Reject</button></div></div>'}).join(""):'<div class="empty">Nothing to review.</div>');
+}
+async function setStatus(id,status,reason){
+  const r=await sb.from("listings").update({status:status,reject_reason:reason||null}).eq("id",id);
+  if(r.error)alert("Could not update: "+r.error.message);
+  await loadApproved();route();
+}
+async function route(){
+  const v=(location.hash||"#home").slice(1),m=v.match(/^item-([0-9a-f-]{36})$/);let html;
+  if(v==="logout"){await sb.auth.signOut();user=null;isAdmin=false;location.hash="#home";return}
+  if(m)html=await item(m[1]);else if(v==="login")html=loginView();else if(v==="sell")html=sellView();else if(v==="mine")html=await mine();else if(v==="admin")html=await admin();else html=home();
+  nav(m?"home":v);$("app").innerHTML=html+'<div class="foot"><a href="#home">Browse</a><a href="#sell">Sell</a></div>';
+  if(v==="sell"&&user)prev();
+}
+document.addEventListener("click",async e=>{
+  const t=e.target;
+  if(t.dataset.cat){cat=t.dataset.cat;route()}
+  else if(t.dataset.big){$("mainimg").src=t.dataset.big}
+  else if(t.dataset.rm!==undefined){photos.splice(+t.dataset.rm,1);prev()}
+  else if(t.dataset.sold){await setStatus(t.dataset.sold,"sold")}
+  else if(t.dataset.ap){await setStatus(t.dataset.ap,"approved")}
+  else if(t.dataset.rj){await setStatus(t.dataset.rj,"rejected",($("rr-"+t.dataset.rj).value||"").trim())}
+  else if(t.id==="swap"){e.preventDefault();authMode=authMode==="in"?"up":"in";route()}
+  else if(t.id==="subgo")submitSell();
+  else if(t.id==="authgo"){
+    const em=$("em").value.trim(),pw=$("pw").value,am=$("am");am.className="err";am.textContent="";
+    if(!em||pw.length<8){am.textContent="Enter your email and a password of at least 8 characters.";return}
+    t.disabled=true;
+    const r=authMode==="in"?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw});
+    t.disabled=false;
+    if(r.error){am.textContent=r.error.message;return}
+    if(authMode==="up"&&!r.data.session){am.className="okmsg";am.textContent="Check your email and tap the confirmation link, then log in.";return}
+    await refreshUser();location.hash="#home";route();
+  }
+});
+document.addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value;const g=$("grid"),l=filt();g.innerHTML=l.length?l.map(card).join(""):'<div class="empty">No items found.</div>'}});
+document.addEventListener("change",async e=>{
+  if(e.target.id==="ph"){
+    const fs=[...e.target.files].slice(0,4-photos.length);e.target.value="";
+    for(const f of fs){try{const b=await resize(f);photos.push({blob:b,url:URL.createObjectURL(b)})}catch(x){$("err").textContent=x.message}}
+    prev();
+  }
+});
+window.addEventListener("hashchange",()=>{window.scrollTo(0,0);if(location.hash!=="#mine")msg="";route()});
+sb.auth.onAuthStateChange(()=>{setTimeout(async()=>{await refreshUser();route()},0)});
+await refreshUser();await loadApproved();route();
 </script>
 </body>
 </html>
