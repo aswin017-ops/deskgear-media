@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Tools Picks - AI tools for creators and small shops</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Simple, honest picks of AI tools for video, voice, writing, design and SEO. Find the right tool for your job.">
+<style>
+:root{--bg:#f6f7fb;--ink:#12131a;--mut:#5b6072;--card:#fff;--line:#e3e6f0;--acc:#5b3df5;--acc2:#00b3a4;--warn:#fff4d6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.disc{background:var(--warn);border-bottom:1px solid #f0d78a;padding:10px 16px;font-size:14px;text-align:center}
+header{max-width:1000px;margin:0 auto;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.4px}.logo span{color:var(--acc)}
+nav a{color:var(--mut);text-decoration:none;margin-left:14px;font-size:14px}
+.hero{max-width:1000px;margin:0 auto;padding:24px 16px 8px}
+h1{font-size:clamp(30px,6vw,52px);line-height:1.05;margin:0 0 12px;letter-spacing:-1px}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);max-width:620px;margin:0 0 18px}
+main{max-width:1000px;margin:0 auto;padding:0 16px 48px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0 14px}
+.chip{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:99px;cursor:pointer;font:600 14px system-ui;white-space:nowrap;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font-size:19px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:#eceafe;color:#3a24b8;align-self:flex-start}
+.card p{margin:0;color:var(--mut);font-size:15px}
+.best{font-size:14px}.best b{color:var(--ink)}
+.btn{display:block;text-align:center;text-decoration:none;background:var(--acc);color:#fff;font-weight:700;padding:12px;border-radius:12px;margin-top:auto}
+.btn:hover{background:#4a2fe0}
+h2{font-size:26px;margin:36px 0 12px;letter-spacing:-.5px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.how div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.how b{display:block;margin-bottom:4px}
+footer{max-width:1000px;margin:0 auto;padding:20px 16px 40px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}th{background:#f0f1f8}
+.tw{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="disc">Disclosure: some links on this site are affiliate links. If you buy through them, I may earn a commission at no extra cost to you. It never changes which tools I list.</div>
+<header><div class="logo">AI Tools <span>Picks</span></div><nav><a href="#tools">Tools</a><a href="#compare">Compare</a><a href="#how">How I pick</a></nav></header>
+<section class="hero">
+<h1>The right AI tool for the job. <em>No hype.</em></h1>
+<p class="sub">Short, honest picks of AI tools for video, voice, writing, design and SEO. Choose your job, see the best fits, and try the free options first.</p>
+</section>
+<main>
+<div class="chips" id="chips" role="group" aria-label="Filter tools"></div>
+<div id="tools"></div><div class="grid" id="grid"></div>
+
+<h2 id="compare">Quick compare</h2>
+<div class="tw"><table><thead><tr><th>Tool</th><th>Best for</th><th>Good if you</th></tr></thead><tbody id="tbody"></tbody></table></div>
+
+<h2 id="how">How I pick</h2>
+<div class="how">
+<div><b>1. Real jobs</b>Each tool must solve a clear task, like editing a video or writing a product page.</div>
+<div><b>2. Try before you pay</b>I favour tools with a free plan or free trial. Always check the current plans on the tool's own site.</div>
+<div><b>3. Honest limits</b>No tool is perfect. Each card says who it fits best, and who should look elsewhere.</div>
+<div><b>4. Disclosure</b>Some links are affiliate links. I only list tools I would be happy to recommend to a friend.</div>
+</div>
+</main>
+<footer>
+<p>AI Tools Picks is an independent guide and is not owned by or officially connected to any tool listed. Product names belong to their owners. Features and prices change often, so confirm details on each tool's website before you decide.</p>
+<p>Also see the DeskGear store for tech accessories shipped across Canada.</p>
+</footer>
+<script src="links.js"></script>
+<script>
+var TOOLS=[
+{n:"CapCut",c:"Video",t:"Easy video editing with AI captions and effects.",b:"Short videos for TikTok, Reels and Shorts",f:"want fast edits on your phone or computer",k:"capcut"},
+{n:"Descript",c:"Video",t:"Edit video and audio by editing the text transcript.",b:"Podcasts, talking-head videos, tutorials",f:"find timeline editing slow",k:"descript"},
+{n:"Pictory",c:"Video",t:"Turns scripts or long videos into short branded clips.",b:"Repurposing blog posts and long videos",f:"make lots of short clips without editing skills",k:"pictory"},
+{n:"Synthesia",c:"Video",t:"Creates videos with AI presenters from a script.",b:"Training and explainer videos",f:"do not want to film yourself",k:"synthesia"},
+{n:"ElevenLabs",c:"Voice",t:"Realistic AI voices and voiceovers in many languages.",b:"Voiceovers, audiobooks, dubbing",f:"need natural narration for videos",k:"elevenlabs"},
+{n:"Jasper",c:"Writing",t:"AI writing assistant for marketing copy and brand voice.",b:"Ads, emails and blog drafts for teams",f:"write marketing content often",k:"jasper"},
+{n:"Copy.ai",c:"Writing",t:"AI writing and workflow tool for sales and marketing copy.",b:"Product descriptions, outreach and campaigns",f:"want templates and repeatable workflows",k:"copyai"},
+{n:"Canva",c:"Design",t:"Drag-and-drop design with AI image and text helpers.",b:"Thumbnails, social posts, posters, logos",f:"want good-looking designs without design skills",k:"canva"},
+{n:"Notion",c:"Writing",t:"Notes and docs workspace with built-in AI help.",b:"Planning, notes, content calendars",f:"want one place for plans and drafts",k:"notion"},
+{n:"Surfer SEO",c:"SEO",t:"Helps you write and optimize content to rank in search.",b:"Bloggers and shop owners who write articles",f:"want guidance on what to include in a page",k:"surfer"}
+];
+var cats=["All","Video","Voice","Writing","Design","SEO"],cur="All";
+function link(k){return (window.LINKS&&window.LINKS[k])||window.HOME[k]}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function draw(){
+ document.getElementById("chips").innerHTML=cats.map(function(c){return '<button class="chip'+(c===cur?' on':'')+'" data-c="'+c+'" aria-pressed="'+(c===cur)+'">'+c+'</button>'}).join("");
+ var L=TOOLS.filter(function(x){return cur==="All"||x.c===cur});
+ document.getElementById("grid").innerHTML=L.map(function(x){return '<div class="card"><span class="tag">'+esc(x.c)+'</span><h3>'+esc(x.n)+'</h3><p>'+esc(x.t)+'</p><p class="best"><b>Best for:</b> '+esc(x.b)+'<br><b>Good if you:</b> '+esc(x.f)+'</p><a class="btn" href="'+esc(link(x.k))+'" target="_blank" rel="noopener sponsored">Try '+esc(x.n)+'</a></div>'}).join("");
+ document.getElementById("tbody").innerHTML=L.map(function(x){return '<tr><td><b>'+esc(x.n)+'</b></td><td>'+esc(x.b)+'</td><td>'+esc(x.f)+'</td></tr>'}).join("");
+}
+document.getElementById("chips").addEventListener("click",function(e){if(e.target.dataset.c){cur=e.target.dataset.c;draw()}});
+draw();
+</script>
+</body>
+</html>
