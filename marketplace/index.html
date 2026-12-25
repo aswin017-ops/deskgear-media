@@ -5,7 +5,7 @@
 <title>DeskGear Marketplace</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{--bg:#eef3f1;--card:#fff;--ink:#10201c;--mut:#5d6f69;--acc:#1f4fd8;--on:#fff;--tag:#ffd23f;--tagink:#2a2200;--line:#d5e0db;--ok:#117a4a;--bad:#b42318}
+:root{--bg:#0b0b0b;--card:#161616;--ink:#fff;--mut:#a9a9a9;--acc:#ffe600;--on:#000;--tag:#ffe600;--tagink:#000;--line:#2a2a2a;--ok:#3ddc84;--bad:#ff6b6b}
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -50,7 +50,29 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 .photos{display:flex;gap:8px;overflow-x:auto}.photos img{height:200px;border-radius:10px;border:1px solid var(--line);display:block}
 .err{color:var(--bad);font-weight:700;font-size:14px}.okmsg{color:var(--ok);font-weight:700;font-size:14px}
 .foot{display:flex;gap:16px;flex-wrap:wrap;margin-top:28px;font-size:14px}.foot a{color:var(--mut)}
+
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em;font-weight:800}
+.logo{font-family:"Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase}
+header{border-bottom:2px solid var(--acc)}
+nav a{text-transform:uppercase;letter-spacing:.05em;font-size:12.5px}
+.btn{border-radius:0;text-transform:uppercase;letter-spacing:.06em;box-shadow:4px 4px 0 #fff;font-weight:800}
+.btn.ghost{box-shadow:none;color:var(--ink);border-color:var(--line)}
+.btn.ok{background:var(--ok);color:#000}.btn.bad{background:var(--bad);color:#000}
+.card{border-radius:0;transition:transform .2s,box-shadow .2s,border-color .2s}.card:hover{transform:translateY(-3px);border-color:var(--acc);box-shadow:5px 5px 0 var(--acc)}
+.panel{border-radius:0}.chip.on{background:var(--acc);color:#000;border-color:var(--acc)}
+.pic{background:#1f1f1f}
+.banner{border:2px solid var(--acc);box-shadow:8px 8px 0 var(--acc);margin:6px 0 18px;overflow:hidden;background:#000}
+.banner svg{display:block;width:100%;height:auto}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+@media(min-width:640px){.cats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.catt{border:1px solid var(--line);background:var(--card);padding:12px;text-align:center;cursor:pointer;color:var(--ink);font:800 14px system-ui;text-transform:uppercase;letter-spacing:.05em}
+.catt:hover,.catt.on{border-color:var(--acc);box-shadow:4px 4px 0 var(--acc)}
+.catt svg{width:44px;height:44px;display:block;margin:0 auto 6px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:26px 0}
+.steps div{border:1px solid var(--line);border-top:4px solid var(--acc);background:var(--card);padding:14px}
+.steps b{display:block;font:800 18px "Barlow Condensed",system-ui;text-transform:uppercase;margin-bottom:4px}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap">
 </head>
 <body>
 <div class="build">🚧 Under construction. Listings are reviewed before they go live. Payments are not available yet.</div>
@@ -60,9 +82,10 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const sb=createClient("https://vwqphbmzejprzsojkkph.supabase.co","sb_publishable_okCyi0Yf_A9ySepXsjRZoQ_R3nxwgrh");
 const EMO={Phones:"📱",Computers:"💻",Home:"🏠",Other:"📦"};
-let user=null,isAdmin=false,listings=[],cat="All",q="",photos=[],msg="",authMode="in";
+let user=null,isAdmin=false,pendingN=0,listings=[],cat="All",city="All",sortBy="new",q="",photos=[],msg="",authMode="in";
 const $=id=>document.getElementById(id);
 const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shareLink=id=>location.origin+location.pathname+"#item-"+id;
 const money=n=>"$"+Number(n).toFixed(0);
 const SHOP="https://deskgear-store.myshopify.com";const TIERS=[[50,"69096309719260",3],[150,"69096309752028",5],[500,"69096309784796",10],[1e9,"69096309817564",20]];const tier=p=>TIERS.find(t=>Number(p)<t[0]);const reserveUrl=l=>{const t=tier(l.price);return SHOP+"/cart/"+t[1]+":1?attributes[Marketplace listing]="+encodeURIComponent(l.id)+"&attributes[Item]="+encodeURIComponent(l.title)};
 const url=p=>sb.storage.from("listing-photos").getPublicUrl(p).data.publicUrl;
@@ -71,23 +94,33 @@ const card=l=>'<a class="card" href="#item-'+l.id+'">'+pic(l)+'<div class="info"
 
 async function refreshUser(){
   const {data}=await sb.auth.getSession();user=data.session?data.session.user:null;isAdmin=false;
-  if(user){const r=await sb.rpc("is_admin");isAdmin=r.data===true}
+  if(user){const r=await sb.rpc("is_admin");isAdmin=r.data===true;if(isAdmin){const c=await sb.from("listings").select("id",{count:"exact",head:true}).eq("status","pending");pendingN=c.count||0}}
 }
 async function loadApproved(){
   const {data,error}=await sb.from("listings").select("*").eq("status","approved").order("created_at",{ascending:false});
   listings=error?[]:data;
 }
+const ICONS={
+phone:'<svg viewBox="0 0 48 48" fill="none" stroke="#ffe600" stroke-width="3"><rect x="14" y="4" width="20" height="40" rx="3"/><line x1="21" y1="38" x2="27" y2="38"/></svg>',
+laptop:'<svg viewBox="0 0 48 48" fill="none" stroke="#ffe600" stroke-width="3"><rect x="9" y="10" width="30" height="21" rx="2"/><path d="M4 38h40l-4-7H8z"/></svg>',
+home:'<svg viewBox="0 0 48 48" fill="none" stroke="#ffe600" stroke-width="3"><path d="M6 24L24 8l18 16"/><path d="M11 22v20h26V22"/><rect x="20" y="30" width="8" height="12"/></svg>',
+box:'<svg viewBox="0 0 48 48" fill="none" stroke="#ffe600" stroke-width="3"><path d="M24 5l17 9v20l-17 9-17-9V14z"/><path d="M7 14l17 9 17-9M24 23v20"/></svg>'};
+const BANNER='<div class="banner"><svg viewBox="0 0 960 300" role="img" aria-label="Buy and sell locally: phones, laptops, headphones and furniture"><rect width="960" height="300" fill="#000"/><g stroke="#ffe600" stroke-width="2" opacity=".18"><path d="M0 40h960M0 120h960M0 200h960M0 280h960"/></g><polygon points="560,0 960,0 960,300 470,300" fill="#ffe600"/><text x="36" y="96" fill="#fff" font-family="Barlow Condensed,Arial Narrow,Impact,sans-serif" font-weight="800" font-size="64">BUY LOCAL.</text><text x="36" y="164" fill="#ffe600" font-family="Barlow Condensed,Arial Narrow,Impact,sans-serif" font-weight="800" font-size="64">SELL FAST.</text><text x="38" y="206" fill="#cfcfcf" font-family="system-ui,sans-serif" font-size="20">Phones, laptops, home and more near you.</text><rect x="36" y="228" width="210" height="44" fill="#ffe600"/><text x="60" y="257" fill="#000" font-family="system-ui,sans-serif" font-weight="800" font-size="18">REVIEWED LISTINGS</text><g transform="translate(600 40)"><rect x="0" y="40" width="120" height="170" rx="14" fill="#111" stroke="#000" stroke-width="4"/><rect x="10" y="56" width="100" height="130" fill="#ffe600"/><circle cx="60" cy="196" r="5" fill="#333"/></g><g transform="translate(730 90)"><rect x="0" y="0" width="170" height="108" rx="6" fill="#111" stroke="#000" stroke-width="4"/><rect x="10" y="10" width="150" height="88" fill="#fff"/><path d="M-18 126h206l-14-18H-4z" fill="#111"/></g><g transform="translate(660 190)"><path d="M10 70a40 40 0 0 1 80 0" fill="none" stroke="#000" stroke-width="10"/><rect x="0" y="62" width="22" height="36" rx="8" fill="#000"/><rect x="78" y="62" width="22" height="36" rx="8" fill="#000"/></g></svg></div>';
 function nav(v){
   const t=[["home","Browse"],["sell","Sell"]];
   if(user)t.push(["mine","My listings"]);
-  if(isAdmin)t.push(["admin","Admin"]);
+  if(isAdmin)t.push(["admin","Admin"+(pendingN?" ("+pendingN+")":"")]);
   t.push(user?["logout","Log out"]:["login","Log in"]);
   $("nav").innerHTML=t.map(x=>'<a href="#'+x[0]+'"'+(x[0]===v?' class="on"':'')+'>'+x[1]+'</a>').join("");
 }
-function filt(){return listings.filter(l=>(cat==="All"||l.category===cat)&&(l.title+l.description).toLowerCase().includes(q.toLowerCase()))}
+const CITIES=["Brampton","Mississauga","Toronto","Oakville","Vaughan","Markham","Milton","Etobicoke"];
+const norm=a=>String(a||"").trim().toLowerCase();
+function cityList(){const m={};CITIES.forEach(c=>m[norm(c)]=c);listings.forEach(l=>{const k=norm(l.area);if(k&&!m[k])m[k]=l.area});return Object.values(m).sort()}
+function filt(){const r=listings.filter(l=>(cat==="All"||l.category===cat)&&(city==="All"||norm(l.area)===norm(city))&&(l.title+l.description).toLowerCase().includes(q.toLowerCase()));
+ if(sortBy==="low")r.sort((a,b)=>a.price-b.price);else if(sortBy==="high")r.sort((a,b)=>b.price-a.price);return r}
 function home(){
   const cats=["All","Phones","Computers","Home","Other"],l=filt();
-  return '<h1>Buy local. Pick it up today.</h1><p class="sub">Find items near you. Every listing is checked before it appears.</p><input id="q" type="search" placeholder="Search items" value="'+E(q)+'"><div class="chips">'+cats.map(c=>'<button class="chip'+(c===cat?' on':'')+'" data-cat="'+c+'">'+c+'</button>').join("")+'</div><div class="grid" id="grid">'+(l.length?l.map(card).join(""):'<div class="empty">No listings yet. Be the first to <a href="#sell">sell something</a>.</div>')+'</div>';
+  return BANNER+'<h1>Buy local. Pick it up today.</h1><p class="sub">Find items near you. Every listing is checked before it appears.</p><div class="cats">'+[["Phones",ICONS.phone],["Computers",ICONS.laptop],["Home",ICONS.home],["Other",ICONS.box]].map(x=>'<button class="catt'+(cat===x[0]?' on':'')+'" data-cat="'+x[0]+'">'+x[1]+x[0]+'</button>').join("")+'</div><input id="q" type="search" placeholder="Search items" value="'+E(q)+'"><div class="row" style="margin:8px 0"><select id="city" aria-label="City" style="flex:1;min-width:140px"><option value="All">All cities</option>'+cityList().map(c=>'<option'+(norm(c)===norm(city)&&city!=="All"?' selected':'')+'>'+E(c)+'</option>').join("")+'</select><select id="sort" aria-label="Sort" style="flex:1;min-width:140px"><option value="new"'+(sortBy==="new"?' selected':'')+'>Newest</option><option value="low"'+(sortBy==="low"?' selected':'')+'>Price: low to high</option><option value="high"'+(sortBy==="high"?' selected':'')+'>Price: high to low</option></select></div><div class="chips">'+cats.map(c=>'<button class="chip'+(c===cat?' on':'')+'" data-cat="'+c+'">'+c+'</button>').join("")+'</div><div class="grid" id="grid">'+(l.length?l.map(card).join(""):'<div class="empty">No listings yet. Be the first to <a href="#sell">sell something</a>.</div>')+'</div><div class="steps"><div><b>1. Find it</b>Browse items near you or search for what you need.</div><div><b>2. Reserve it</b>Pay a small booking fee. We send you the seller pickup details.</div><div><b>3. Meet and pay</b>Meet in a public place, check the item, then pay the seller directly.</div></div>';
 }
 function specs(l){const r=[["Seller",l.seller_name],["Category",l.category],["Brand and model",l.brand],["Included",l.included],["Known issues",l.issues],["Pickup times",l.pickup_times]].filter(x=>x[1]);return '<div class="spec">'+r.map(x=>'<b>'+x[0]+'</b><span>'+E(x[1])+'</span>').join("")+'</div>'}
 function gallery(l){
@@ -99,14 +132,14 @@ async function item(id){
   if(!l){const r=await sb.from("listings").select("*").eq("id",id).maybeSingle();l=r.data}
   if(!l)return '<div class="empty">This item is not available. <a href="#home">Back to browse</a></div>';
   const st=l.status!=="approved"?'<span class="tag">'+({pending:"Waiting for review",rejected:"Not approved",reserved:"Reserved",sold:"Sold"}[l.status])+'</span> ':"";
-  return '<p><a href="#home">← Back to browse</a></p><div class="detail"><div>'+gallery(l)+'</div><div><h1>'+E(l.title)+'</h1>'+st+'<span class="price">'+money(l.price)+'</span><p class="meta">'+E(l.condition)+' condition · Pickup in '+E(l.area)+(l.negotiable?' · Open to offers':'')+'</p><p>'+E(l.description)+'</p>'+specs(l)+''+(l.status==="approved"?'<div class="panel"><b>Reserve this item</b><p class="note">Pay a small booking fee of $'+tier(l.price)[2]+' to reserve it. After payment we email you the seller pickup details. You pay the seller directly when you meet. Meet in a public place and inspect the item first. The booking fee is non-refundable.</p><a class="btn big" style="display:block;text-align:center;text-decoration:none" href="'+reserveUrl(l)+'">Reserve for $'+tier(l.price)[2]+'</a></div>':l.status==="reserved"?'<div class="panel"><b>Reserved</b><p class="note">This item has been reserved by a buyer.</p></div>':'')+'</div></div>';
+  return '<p><a href="#home">← Back to browse</a></p><div class="detail"><div>'+gallery(l)+'</div><div><h1>'+E(l.title)+'</h1>'+st+'<span class="price">'+money(l.price)+'</span><p class="meta">'+E(l.condition)+' condition · Pickup in '+E(l.area)+(l.negotiable?' · Open to offers':'')+'</p><p>'+E(l.description)+'</p>'+specs(l)+'<div class="row" style="justify-content:flex-start;margin:8px 0"><button class="btn ghost" data-share="'+l.id+'" data-t="'+E(l.title)+'">Share</button><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(l.title+" - "+money(l.price)+" "+shareLink(l.id))+'">WhatsApp</a></div>'+(l.status==="approved"?'<div class="panel"><b>Reserve this item</b><p class="note">Pay a small booking fee of $'+tier(l.price)[2]+' to reserve it. After payment we email you the seller pickup details. You pay the seller directly when you meet. Meet in a public place and inspect the item first. The booking fee is non-refundable.</p><a class="btn big" style="display:block;text-align:center;text-decoration:none" href="'+reserveUrl(l)+'">Reserve for $'+tier(l.price)[2]+'</a></div>':l.status==="reserved"?'<div class="panel"><b>Reserved</b><p class="note">This item has been reserved by a buyer.</p></div>':'')+'</div></div>';
 }
 function loginView(){
   return '<h1>'+(authMode==="in"?"Log in":"Create an account")+'</h1><p class="sub">Needed to sell items and see your listings.</p><div class="panel"><label for="em">Email</label><input id="em" type="email" autocomplete="email"><label for="pw">Password (at least 8 characters)</label><input id="pw" type="password" autocomplete="'+(authMode==="in"?"current-password":"new-password")+'"><div id="am" class="err"></div><br><button class="btn big" id="authgo">'+(authMode==="in"?"Log in":"Sign up")+'</button><p class="note"><a href="#" id="swap">'+(authMode==="in"?"New here? Create an account":"Already have an account? Log in")+'</a></p></div>';
 }
 function sellView(){
   if(!user)return '<h1>Sell an item</h1><div class="panel"><p>Please <a href="#login">log in or create an account</a> to list an item. Every listing is reviewed before it goes live.</p></div>';
-  return '<h1>Sell an item</h1><p class="sub">Your listing goes live after review.</p><div class="panel"><label for="sn">Your display name</label><input id="sn" placeholder="First name only is fine"><label for="t">Title</label><input id="t" placeholder="e.g. Tablet, 64 GB"><label for="p">Price ($)</label><input id="p" type="number" min="0" inputmode="numeric"><label for="c">Category</label><select id="c"><option>Phones</option><option>Computers</option><option>Home</option><option>Other</option></select><label for="cd">Condition</label><select id="cd"><option>Like new</option><option>Good</option><option>Fair</option></select><label for="a">Pickup area (city only)</label><input id="a" placeholder="e.g. Brampton"><label for="ph">Photos (1 to 4, clear and well lit)</label><input id="ph" type="file" accept="image/*" multiple><div class="thumbs" id="prev"></div><p class="note">Tap a photo to remove it. The first photo is the cover.</p><label for="br">Brand and model</label><input id="br"><label for="inc">What is included</label><input id="inc"><label for="iss">Known issues</label><input id="iss" placeholder="Be honest, or write None known"><label for="pt">Pickup days and times</label><input id="pt"><label for="ph2">Your phone or WhatsApp (private)</label><input id="ph2" type="tel" autocomplete="tel"><label for="pa">Pickup address or meeting spot (private)</label><input id="pa" placeholder="Shared only with a buyer who has reserved"><p class="note">Your phone and address are never shown publicly. They are sent only to a buyer who has paid the booking fee.</p><label for="neg">Price type</label><select id="neg"><option value="f">Fixed price</option><option value="o">Open to offers</option></select><label for="d">Description</label><textarea id="d"></textarea><label style="display:flex;gap:8px;font-weight:400;align-items:flex-start"><input id="ok" type="checkbox" style="width:auto;margin-top:4px"> I own this item, it is legal to sell, and the photos are mine. I agree to the <a href="#terms" target="_blank">marketplace terms</a>.</label><div id="err" class="err"></div><br><button class="btn big" id="subgo">Submit for review</button></div>';
+  return '<h1>Sell an item</h1><p class="sub">Your listing goes live after review.</p><div class="panel"><label for="sn">Your display name</label><input id="sn" placeholder="First name only is fine"><label for="t">Title</label><input id="t" placeholder="e.g. Tablet, 64 GB"><label for="p">Price ($)</label><input id="p" type="number" min="0" inputmode="numeric"><label for="c">Category</label><select id="c"><option>Phones</option><option>Computers</option><option>Home</option><option>Other</option></select><label for="cd">Condition</label><select id="cd"><option>Like new</option><option>Good</option><option>Fair</option></select><label for="a">Pickup area (city only)</label><input id="a" list="cities" placeholder="e.g. Brampton"><datalist id="cities">'+CITIES.map(c=>'<option value="'+c+'">').join("")+'</datalist><label for="ph">Photos (1 to 4, clear and well lit)</label><input id="ph" type="file" accept="image/*" multiple><div class="thumbs" id="prev"></div><p class="note">Tap a photo to remove it. The first photo is the cover.</p><label for="br">Brand and model</label><input id="br"><label for="inc">What is included</label><input id="inc"><label for="iss">Known issues</label><input id="iss" placeholder="Be honest, or write None known"><label for="pt">Pickup days and times</label><input id="pt"><label for="ph2">Your phone or WhatsApp (private)</label><input id="ph2" type="tel" autocomplete="tel"><label for="pa">Pickup address or meeting spot (private)</label><input id="pa" placeholder="Shared only with a buyer who has reserved"><p class="note">Your phone and address are never shown publicly. They are sent only to a buyer who has paid the booking fee.</p><label for="neg">Price type</label><select id="neg"><option value="f">Fixed price</option><option value="o">Open to offers</option></select><label for="d">Description</label><textarea id="d"></textarea><label style="display:flex;gap:8px;font-weight:400;align-items:flex-start"><input id="ok" type="checkbox" style="width:auto;margin-top:4px"> I own this item, it is legal to sell, and the photos are mine. I agree to the <a href="#terms" target="_blank">marketplace terms</a>.</label><div id="err" class="err"></div><br><button class="btn big" id="subgo">Submit for review</button></div>';
 }
 function prev(){const p=$("prev");if(p)p.innerHTML=photos.map((f,k)=>'<img src="'+f.url+'" alt="Photo '+(k+1)+'. Tap to remove" data-rm="'+k+'">').join("")}
 function resize(file){
@@ -164,6 +197,7 @@ async function route(){
 document.addEventListener("click",async e=>{
   const t=e.target;
   if(t.dataset.cat){cat=t.dataset.cat;route()}
+  else if(t.dataset.share){const u=shareLink(t.dataset.share),ti=t.dataset.t;try{if(navigator.share){await navigator.share({title:ti,url:u})}else{await navigator.clipboard.writeText(u);t.textContent="Link copied"}}catch(x){try{await navigator.clipboard.writeText(u);t.textContent="Link copied"}catch(y){prompt("Copy this link",u)}}}
   else if(t.dataset.big){$("mainimg").src=t.dataset.big}
   else if(t.dataset.rm!==undefined){photos.splice(+t.dataset.rm,1);prev()}
   else if(t.dataset.sold){await setStatus(t.dataset.sold,"sold")}
@@ -186,6 +220,8 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value;const g=$("grid"),l=filt();g.innerHTML=l.length?l.map(card).join(""):'<div class="empty">No items found.</div>'}});
 document.addEventListener("change",async e=>{
+  if(e.target.id==="city"){city=e.target.value;route()}
+  if(e.target.id==="sort"){sortBy=e.target.value;route()}
   if(e.target.id==="ph"){
     const fs=[...e.target.files].slice(0,4-photos.length);e.target.value="";
     for(const f of fs){try{const b=await resize(f);photos.push({blob:b,url:URL.createObjectURL(b)})}catch(x){$("err").textContent=x.message}}
