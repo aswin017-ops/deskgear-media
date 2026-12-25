@@ -64,6 +64,7 @@ let user=null,isAdmin=false,listings=[],cat="All",q="",photos=[],msg="",authMode
 const $=id=>document.getElementById(id);
 const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const money=n=>"$"+Number(n).toFixed(0);
+const SHOP="https://deskgear-store.myshopify.com";const TIERS=[[50,"69096309719260",3],[150,"69096309752028",5],[500,"69096309784796",10],[1e9,"69096309817564",20]];const tier=p=>TIERS.find(t=>Number(p)<t[0]);const reserveUrl=l=>{const t=tier(l.price);return SHOP+"/cart/"+t[1]+":1?attributes[Marketplace listing]="+encodeURIComponent(l.id)+"&attributes[Item]="+encodeURIComponent(l.title)};
 const url=p=>sb.storage.from("listing-photos").getPublicUrl(p).data.publicUrl;
 const pic=l=>l.photos&&l.photos.length?'<div class="pic"><img src="'+url(l.photos[0])+'" alt=""></div>':'<div class="pic">'+(EMO[l.category]||"📦")+'</div>';
 const card=l=>'<a class="card" href="#item-'+l.id+'">'+pic(l)+'<div class="info"><b>'+E(l.title)+'</b><div class="meta">'+E(l.area)+' · '+E(l.condition)+'</div><span class="price">'+money(l.price)+'</span></div></a>';
@@ -97,15 +98,15 @@ async function item(id){
   let l=listings.find(x=>x.id===id);
   if(!l){const r=await sb.from("listings").select("*").eq("id",id).maybeSingle();l=r.data}
   if(!l)return '<div class="empty">This item is not available. <a href="#home">Back to browse</a></div>';
-  const st=l.status!=="approved"?'<span class="tag">'+({pending:"Waiting for review",rejected:"Not approved",sold:"Sold"}[l.status])+'</span> ':"";
-  return '<p><a href="#home">← Back to browse</a></p><div class="detail"><div>'+gallery(l)+'</div><div><h1>'+E(l.title)+'</h1>'+st+'<span class="price">'+money(l.price)+'</span><p class="meta">'+E(l.condition)+' condition · Pickup in '+E(l.area)+(l.negotiable?' · Open to offers':'')+'</p><p>'+E(l.description)+'</p>'+specs(l)+'<div class="panel"><b>Interested?</b><p class="note">Messaging and secure payment are coming soon. Meet in a public place and inspect the item before you pay.</p></div></div></div>';
+  const st=l.status!=="approved"?'<span class="tag">'+({pending:"Waiting for review",rejected:"Not approved",reserved:"Reserved",sold:"Sold"}[l.status])+'</span> ':"";
+  return '<p><a href="#home">← Back to browse</a></p><div class="detail"><div>'+gallery(l)+'</div><div><h1>'+E(l.title)+'</h1>'+st+'<span class="price">'+money(l.price)+'</span><p class="meta">'+E(l.condition)+' condition · Pickup in '+E(l.area)+(l.negotiable?' · Open to offers':'')+'</p><p>'+E(l.description)+'</p>'+specs(l)+''+(l.status==="approved"?'<div class="panel"><b>Reserve this item</b><p class="note">Pay a small booking fee of $'+tier(l.price)[2]+' to reserve it. After payment we email you the seller pickup details. You pay the seller directly when you meet. Meet in a public place and inspect the item first. The booking fee is non-refundable.</p><a class="btn big" style="display:block;text-align:center;text-decoration:none" href="'+reserveUrl(l)+'">Reserve for $'+tier(l.price)[2]+'</a></div>':l.status==="reserved"?'<div class="panel"><b>Reserved</b><p class="note">This item has been reserved by a buyer.</p></div>':'')+'</div></div>';
 }
 function loginView(){
   return '<h1>'+(authMode==="in"?"Log in":"Create an account")+'</h1><p class="sub">Needed to sell items and see your listings.</p><div class="panel"><label for="em">Email</label><input id="em" type="email" autocomplete="email"><label for="pw">Password (at least 8 characters)</label><input id="pw" type="password" autocomplete="'+(authMode==="in"?"current-password":"new-password")+'"><div id="am" class="err"></div><br><button class="btn big" id="authgo">'+(authMode==="in"?"Log in":"Sign up")+'</button><p class="note"><a href="#" id="swap">'+(authMode==="in"?"New here? Create an account":"Already have an account? Log in")+'</a></p></div>';
 }
 function sellView(){
   if(!user)return '<h1>Sell an item</h1><div class="panel"><p>Please <a href="#login">log in or create an account</a> to list an item. Every listing is reviewed before it goes live.</p></div>';
-  return '<h1>Sell an item</h1><p class="sub">Your listing goes live after review.</p><div class="panel"><label for="sn">Your display name</label><input id="sn" placeholder="First name only is fine"><label for="t">Title</label><input id="t" placeholder="e.g. Tablet, 64 GB"><label for="p">Price ($)</label><input id="p" type="number" min="0" inputmode="numeric"><label for="c">Category</label><select id="c"><option>Phones</option><option>Computers</option><option>Home</option><option>Other</option></select><label for="cd">Condition</label><select id="cd"><option>Like new</option><option>Good</option><option>Fair</option></select><label for="a">Pickup area (city only)</label><input id="a" placeholder="e.g. Brampton"><label for="ph">Photos (1 to 4, clear and well lit)</label><input id="ph" type="file" accept="image/*" multiple><div class="thumbs" id="prev"></div><p class="note">Tap a photo to remove it. The first photo is the cover.</p><label for="br">Brand and model</label><input id="br"><label for="inc">What is included</label><input id="inc"><label for="iss">Known issues</label><input id="iss" placeholder="Be honest, or write None known"><label for="pt">Pickup days and times</label><input id="pt"><label for="neg">Price type</label><select id="neg"><option value="f">Fixed price</option><option value="o">Open to offers</option></select><label for="d">Description</label><textarea id="d"></textarea><label style="display:flex;gap:8px;font-weight:400;align-items:flex-start"><input id="ok" type="checkbox" style="width:auto;margin-top:4px"> I own this item, it is legal to sell, and the photos are mine.</label><div id="err" class="err"></div><br><button class="btn big" id="subgo">Submit for review</button></div>';
+  return '<h1>Sell an item</h1><p class="sub">Your listing goes live after review.</p><div class="panel"><label for="sn">Your display name</label><input id="sn" placeholder="First name only is fine"><label for="t">Title</label><input id="t" placeholder="e.g. Tablet, 64 GB"><label for="p">Price ($)</label><input id="p" type="number" min="0" inputmode="numeric"><label for="c">Category</label><select id="c"><option>Phones</option><option>Computers</option><option>Home</option><option>Other</option></select><label for="cd">Condition</label><select id="cd"><option>Like new</option><option>Good</option><option>Fair</option></select><label for="a">Pickup area (city only)</label><input id="a" placeholder="e.g. Brampton"><label for="ph">Photos (1 to 4, clear and well lit)</label><input id="ph" type="file" accept="image/*" multiple><div class="thumbs" id="prev"></div><p class="note">Tap a photo to remove it. The first photo is the cover.</p><label for="br">Brand and model</label><input id="br"><label for="inc">What is included</label><input id="inc"><label for="iss">Known issues</label><input id="iss" placeholder="Be honest, or write None known"><label for="pt">Pickup days and times</label><input id="pt"><label for="ph2">Your phone or WhatsApp (private)</label><input id="ph2" type="tel" autocomplete="tel"><label for="pa">Pickup address or meeting spot (private)</label><input id="pa" placeholder="Shared only with a buyer who has reserved"><p class="note">Your phone and address are never shown publicly. They are sent only to a buyer who has paid the booking fee.</p><label for="neg">Price type</label><select id="neg"><option value="f">Fixed price</option><option value="o">Open to offers</option></select><label for="d">Description</label><textarea id="d"></textarea><label style="display:flex;gap:8px;font-weight:400;align-items:flex-start"><input id="ok" type="checkbox" style="width:auto;margin-top:4px"> I own this item, it is legal to sell, and the photos are mine.</label><div id="err" class="err"></div><br><button class="btn big" id="subgo">Submit for review</button></div>';
 }
 function prev(){const p=$("prev");if(p)p.innerHTML=photos.map((f,k)=>'<img src="'+f.url+'" alt="Photo '+(k+1)+'. Tap to remove" data-rm="'+k+'">').join("")}
 function resize(file){
@@ -113,21 +114,29 @@ function resize(file){
 }
 async function submitSell(){
   const g=id=>$(id).value.trim(),err=$("err");err.textContent="";
-  if(!g("sn")||!g("t")||!g("p")||!g("a")||!photos.length||!$("ok").checked){err.textContent="Add your name, title, price, pickup area and at least one photo, then tick the confirmation.";return}
+  if(!g("sn")||!g("t")||!g("p")||!g("a")||!g("ph2")||!photos.length||!$("ok").checked){err.textContent="Add your name, title, price, pickup area, phone and at least one photo, then tick the confirmation.";return}
   const b=$("subgo");b.disabled=true;b.textContent="Uploading…";
   try{
     const paths=[];
     for(const f of photos){const path=user.id+"/"+crypto.randomUUID()+".jpg";const r=await sb.storage.from("listing-photos").upload(path,f.blob,{contentType:"image/jpeg"});if(r.error)throw r.error;paths.push(path)}
-    const r=await sb.from("listings").insert({seller_name:g("sn"),title:g("t"),price:+g("p"),category:$("c").value,condition:$("cd").value,area:g("a"),brand:g("br")||null,included:g("inc")||null,issues:g("iss")||null,pickup_times:g("pt")||null,negotiable:$("neg").value==="o",description:g("d"),photos:paths});
+    const lid=crypto.randomUUID();const r=await sb.from("listings").insert({id:lid,seller_name:g("sn"),title:g("t"),price:+g("p"),category:$("c").value,condition:$("cd").value,area:g("a"),brand:g("br")||null,included:g("inc")||null,issues:g("iss")||null,pickup_times:g("pt")||null,negotiable:$("neg").value==="o",description:g("d"),photos:paths});
     if(r.error)throw r.error;
+    const rp=await sb.from("listing_private").insert({listing_id:lid,seller_phone:g("ph2"),seller_email:user.email,pickup_address:g("pa")||null});
+    if(rp.error)throw rp.error;
     photos=[];msg="Thank you. Your listing was sent for review. It will appear once approved.";location.hash="#mine";route();
   }catch(e){err.textContent="Could not submit: "+(e.message||e);b.disabled=false;b.textContent="Submit for review"}
 }
 async function mine(){
   if(!user)return '<h1>My listings</h1><div class="panel"><a href="#login">Log in</a> to see your listings.</div>';
   const {data}=await sb.from("listings").select("*").eq("seller_id",user.id).order("created_at",{ascending:false});
-  const L={pending:"Waiting for review",approved:"Live",rejected:"Not approved",sold:"Sold"};
+  const L={pending:"Waiting for review",approved:"Live",reserved:"Reserved",rejected:"Not approved",sold:"Sold"};
   return '<h1>My listings</h1>'+(msg?'<div class="panel okmsg">'+E(msg)+'</div>':'')+((data&&data.length)?data.map(l=>'<div class="panel"><div class="row"><div><a href="#item-'+l.id+'"><b>'+E(l.title)+'</b></a><div class="meta">'+money(l.price)+'</div>'+(l.status==="rejected"&&l.reject_reason?'<div class="note">Reason: '+E(l.reject_reason)+'</div>':'')+'</div><div class="row"><span class="tag">'+L[l.status]+'</span>'+(l.status==="approved"?'<button class="btn ghost" data-sold="'+l.id+'">Mark as sold</button>':'')+'</div></div></div>').join(""):'<div class="empty">No listings yet. <a href="#sell">Sell an item</a></div>');
+}
+async function adminLive(){
+  const {data}=await sb.from("listings").select("*").in("status",["approved","reserved"]).order("created_at",{ascending:false});
+  if(!data||!data.length)return '<h2>Live listings</h2><div class="empty">None yet.</div>';
+  const pr=await sb.from("listing_private").select("*").in("listing_id",data.map(x=>x.id));const P={};(pr.data||[]).forEach(x=>P[x.listing_id]=x);
+  return '<h2>Live and reserved listings ('+data.length+')</h2>'+data.map(l=>{const p=P[l.id]||{};return '<div class="panel"><div class="row"><div><b>'+E(l.title)+'</b> <span class="tag">'+l.status+'</span><div class="meta">'+money(l.price)+' · '+E(l.seller_name)+'</div><div class="note">Seller phone: '+E(p.seller_phone||"-")+' · email: '+E(p.seller_email||"-")+'<br>Pickup: '+E(p.pickup_address||l.area)+'</div></div><div class="row" style="justify-content:flex-start">'+(l.status==="approved"?'<button class="btn ghost" data-rs="'+l.id+'">Mark reserved</button>':'<button class="btn ghost" data-live="'+l.id+'">Back to live</button>')+'<button class="btn ok" data-sold="'+l.id+'">Mark sold</button></div></div></div>'}).join("");
 }
 async function admin(){
   if(!isAdmin)return '<div class="empty">This page is for the store owner only.</div>';
@@ -135,7 +144,7 @@ async function admin(){
   if(error)return '<div class="err">'+E(error.message)+'</div>';
   return '<h1>Admin</h1><h2>Listings to review ('+data.length+')</h2>'+(data.length?data.map(l=>{
     const d=[["Seller",l.seller_name],["Price",money(l.price)],["Category",l.category],["Condition",l.condition],["Pickup area",l.area],["Brand and model",l.brand],["Known issues",l.issues],["Included",l.included],["Pickup times",l.pickup_times],["Open to offers",l.negotiable?"Yes":"No"]].filter(x=>x[1]).map(x=>'<b>'+x[0]+'</b><span>'+E(x[1])+'</span>').join("");
-    return '<div class="panel"><div class="photos">'+(l.photos||[]).map(p=>'<a href="'+url(p)+'" target="_blank" rel="noopener"><img src="'+url(p)+'" alt="Listing photo"></a>').join("")+'</div><h2 style="margin:10px 0 4px">'+E(l.title)+'</h2><div class="spec">'+d+'</div><p>'+E(l.description)+'</p><label for="rr-'+l.id+'">Reason (only if rejecting)</label><input id="rr-'+l.id+'"><br><br><div class="row" style="justify-content:flex-start"><button class="btn ok" data-ap="'+l.id+'">Approve</button><button class="btn bad" data-rj="'+l.id+'">Reject</button></div></div>'}).join(""):'<div class="empty">Nothing to review.</div>');
+    return '<div class="panel"><div class="photos">'+(l.photos||[]).map(p=>'<a href="'+url(p)+'" target="_blank" rel="noopener"><img src="'+url(p)+'" alt="Listing photo"></a>').join("")+'</div><h2 style="margin:10px 0 4px">'+E(l.title)+'</h2><div class="spec">'+d+'</div><p>'+E(l.description)+'</p><label for="rr-'+l.id+'">Reason (only if rejecting)</label><input id="rr-'+l.id+'"><br><br><div class="row" style="justify-content:flex-start"><button class="btn ok" data-ap="'+l.id+'">Approve</button><button class="btn bad" data-rj="'+l.id+'">Reject</button></div></div>'}).join(""):'<div class="empty">Nothing to review.</div>')+await adminLive();
 }
 async function setStatus(id,status,reason){
   const r=await sb.from("listings").update({status:status,reject_reason:reason||null}).eq("id",id);
@@ -155,6 +164,8 @@ document.addEventListener("click",async e=>{
   else if(t.dataset.big){$("mainimg").src=t.dataset.big}
   else if(t.dataset.rm!==undefined){photos.splice(+t.dataset.rm,1);prev()}
   else if(t.dataset.sold){await setStatus(t.dataset.sold,"sold")}
+  else if(t.dataset.rs){await setStatus(t.dataset.rs,"reserved")}
+  else if(t.dataset.live){await setStatus(t.dataset.live,"approved")}
   else if(t.dataset.ap){await setStatus(t.dataset.ap,"approved")}
   else if(t.dataset.rj){await setStatus(t.dataset.rj,"rejected",($("rr-"+t.dataset.rj).value||"").trim())}
   else if(t.id==="swap"){e.preventDefault();authMode=authMode==="in"?"up":"in";route()}
