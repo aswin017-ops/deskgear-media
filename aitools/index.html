@@ -40,7 +40,7 @@ th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}th{b
 </style>
 </head>
 <body>
-<div class="disc">Disclosure: some links on this site are affiliate links. If you buy through them, I may earn a commission at no extra cost to you. It never changes which tools I list.</div>
+<div class="disc" id="disc">Disclosure: some links on this site are affiliate links. If you buy through them, I may earn a commission at no extra cost to you. It never changes which tools I list.</div>
 <header><div class="logo">AI Tools <span>Picks</span></div><nav><a href="#tools">Tools</a><a href="#compare">Compare</a><a href="#how">How I pick</a></nav></header>
 <section class="hero">
 <h1>The right AI tool for the job. <em>No hype.</em></h1>
@@ -85,11 +85,12 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp
 function draw(){
  document.getElementById("chips").innerHTML=cats.map(function(c){return '<button class="chip'+(c===cur?' on':'')+'" data-c="'+c+'" aria-pressed="'+(c===cur)+'">'+c+'</button>'}).join("");
  var L=TOOLS.filter(function(x){return cur==="All"||x.c===cur});
- document.getElementById("grid").innerHTML=L.map(function(x){return '<div class="card"><span class="tag">'+esc(x.c)+'</span><h3>'+esc(x.n)+'</h3><p>'+esc(x.t)+'</p><p class="best"><b>Best for:</b> '+esc(x.b)+'<br><b>Good if you:</b> '+esc(x.f)+'</p><a class="btn" href="'+esc(link(x.k))+'" target="_blank" rel="noopener sponsored">Try '+esc(x.n)+'</a></div>'}).join("");
+ document.getElementById("grid").innerHTML=L.map(function(x){return '<div class="card"><span class="tag">'+esc(x.c)+'</span><h3>'+esc(x.n)+'</h3><p>'+esc(x.t)+'</p><p class="best"><b>Best for:</b> '+esc(x.b)+'<br><b>Good if you:</b> '+esc(x.f)+'</p><a class="btn" href="'+esc(link(x.k))+'" target="_blank" rel="noopener'+((window.LINKS&&window.LINKS[x.k])?" sponsored":"")+'">Try '+esc(x.n)+'</a></div>'}).join("");
  document.getElementById("tbody").innerHTML=L.map(function(x){return '<tr><td><b>'+esc(x.n)+'</b></td><td>'+esc(x.b)+'</td><td>'+esc(x.f)+'</td></tr>'}).join("");
 }
 document.getElementById("chips").addEventListener("click",function(e){if(e.target.dataset.c){cur=e.target.dataset.c;draw()}});
 draw();
+if(!window.LINKS||!Object.keys(window.LINKS).length){document.getElementById("disc").textContent="Heads up: the buttons below go to each tool's official website. This guide is independent."}
 </script>
 </body>
 </html>
